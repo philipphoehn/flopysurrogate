@@ -1,0 +1,35 @@
+"""
+FloPySurrogate
+==============
+
+Surrogate simulators for MODFLOW-based groundwater models.
+
+Core concept: train a fast neural-network surrogate to predict head-field
+evolution over *N* time steps, then **rebase** against the real MODFLOW
+solution to limit error accumulation.  The user defines the surrogate
+architecture, the rebase interval, and the data pipeline – all in a few
+lines.
+
+Quick start
+-----------
+>>> from flopy_surrogate import SurrogateSimulator, MLPHeadPredictor
+>>> sim = SurrogateSimulator(
+...     model=MLPHeadPredictor(in_dim=5, out_dim=100*100),
+...     rebase_every=10,
+... )
+>>> sim.train(X_train, Y_train, epochs=50)
+>>> heads = sim.run(X_init, total_steps=200)
+"""
+
+from flopy_surrogate.core.surrogate import SurrogateSimulator
+from flopy_surrogate.core.dataset import SurrogateDataset
+from flopy_surrogate.models.mlp import MLPHeadPredictor
+from flopy_surrogate.models.base import BaseSurrogateModel
+
+__version__ = "0.1.0"
+__all__ = [
+    "SurrogateSimulator",
+    "SurrogateDataset",
+    "MLPHeadPredictor",
+    "BaseSurrogateModel",
+]

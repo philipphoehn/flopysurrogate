@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+venv/
+.venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Data / models
+dev/
+models/
+*.pt
+*.h5
+*.p
+*.npy
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Agent Zero
+.a0proj/
+.pytest_cache/
