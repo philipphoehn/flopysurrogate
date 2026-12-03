@@ -120,7 +120,7 @@ class SurrogateSimulator:
         self.model.eval()
         with torch.no_grad():
             t = torch.from_numpy(
-                np.ascontiguousarray(x, dtype=np.float32)
+                np.ascontiguousarray(x, dtype=np.float32).flatten()
             ).float().unsqueeze(0).to(self.device)
             out = self.model(t)
         return out.squeeze(0).cpu().numpy()
@@ -169,12 +169,12 @@ class SurrogateSimulator:
                 state = self.model(t).squeeze(0).cpu().numpy()
                 trajectory.append(state.copy())
 
-                # ---- rebase against ground truth ----
+                # ---- rebase: 1 MODFLOW step to reground ----
                 if self.env is not None and (step + 1) % self.rebase_every == 0:
-                    gt_state = self.env.step(n=self.rebase_every)
+                    gt_state = self.env.step(n=1)
                     state = gt_state
                     trajectory[-1] = state.copy()
-                    logger.debug("rebase at step %d", step + 1)
+                    logger.debug("rebase at step %d (1 MODFLOW step)", step + 1)
 
         return trajectory
 

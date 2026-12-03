@@ -35,3 +35,4 @@ Thumbs.db
 # Agent Zero
 .a0proj/
 .pytest_cache/
+.coverage
