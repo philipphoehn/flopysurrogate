@@ -1,0 +1,59 @@
+"""MLP head-field predictor – the default surrogate architecture."""
+
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+
+from flopy_surrogate.models.base import BaseSurrogateModel
+
+
+class MLPHeadPredictor(BaseSurrogateModel):
+    """Fully-connected MLP that maps input state to predicted head field.
+
+    Parameters
+    ----------
+    in_dim : int
+        Input vector length (e.g. 1 for a scalar pumping rate,
+        or NLAY*NROW*NCOL for a full head field).
+    out_dim : int
+        Output vector length (typically NLAY*NROW*NCOL).
+    hidden_dims : tuple[int, ...]
+        Hidden layer widths.  Default ``(256, 512, 1024)``.
+    activation : str
+        Activation function name.  Default ``"relu"``.
+    dropout : float
+        Dropout probability after each hidden layer.  Default ``0.1``.
+    """
+
+    def __init__(
+        self,
+        in_dim: int,
+        out_dim: int,
+        hidden_dims: tuple[int, ...] = (256, 512, 1024),
+        activation: str = "relu",
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__(in_dim, out_dim)
+        _ACT_MAP = {"relu": nn.ReLU, "gelu": nn.GELU, "tanh": nn.Tanh,
+                    "sigmoid": nn.Sigmoid, "leaky_relu": nn.LeakyReLU, "elu": nn.ELU}
+        act_cls = _ACT_MAP.get(activation.lower())
+        if act_cls is None:
+            raise ValueError(f"Unknown activation '{activation}'. Use one of {list(_ACT_MAP)}")
+        act = act_cls()
+
+        layers: list[nn.Module] = []
+        prev = in_dim
+        for h in hidden_dims:
+            layers.extend([
+                nn.Linear(prev, h),
+                act,
+                nn.BatchNorm1d(h),
+                nn.Dropout(dropout),
+            ])
+            prev = h
+        layers.append(nn.Linear(prev, out_dim))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)

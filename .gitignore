@@ -10,7 +10,7 @@ dist/
 .eggs/
 venv/
 .venv/
-env/
+/env/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -22,7 +22,7 @@ env/
 
 # Data / models
 dev/
-models/
+/models/
 *.pt
 *.h5
 *.p
