@@ -36,3 +36,5 @@ Thumbs.db
 .a0proj/
 .pytest_cache/
 .coverage
+*.pt
+*.png
