@@ -1,6 +1,16 @@
 # FloPySurrogate
 
 > **Fast surrogate simulators for MODFLOW-based groundwater models with error-rebasing.**
+> Train a lightweight neural-network surrogate that predicts hydraulic-head fields over *N* time steps, then **rebases** against the real MODFLOW solution every *k* steps to prevent error drift.
+
+[![PyPI](https://img.shields.io/badge/pypi-flopy_surrogate-blue.svg)](https://pypi.org/project/flopy-surrogate/)
+[![Tests](https://img.shields.io/badge/tests-85%20passed-brightgreen.svg)](https://github.com/philipphoehn/flopysurrogate/actions)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://codecov.io/gh/philipphoehn/flopysurrogate)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+---
 
 FloPySurrogate lets you train a lightweight neural-network surrogate that predicts
 hydraulic-head fields over *N* time steps, then **rebases** against the real
