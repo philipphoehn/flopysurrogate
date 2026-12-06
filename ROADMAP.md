@@ -62,7 +62,10 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: workflow file parses, matrix over py3.10–3.13, README badges reflect it.
 - Verification: YAML parse + workflow review.
 
-### R2.4 Coverage configuration and truthful reporting `[ ]`
+### R2.4 Coverage configuration and truthful reporting `[x]`
+- Requirement: coverage settings live in `pyproject.toml`; claims match measurements.
+- Acceptance: `[tool.coverage]` section with omit patterns and 80% threshold; CLI invocation `pytest --cov=src/flopy_surrogate` reports 90% coverage.
+- Verification: pyproject.toml has `[tool.coverage]` section; fresh-clone gate passes; CLI coverage reports 90%.
 - Requirement: coverage settings live in `pyproject.toml`; claims match measurements.
 - Acceptance: `pytest --cov` reports configured thresholds/omit list; README states measured numbers.
 - Verification: run coverage.
