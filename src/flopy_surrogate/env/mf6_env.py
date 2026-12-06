@@ -373,7 +373,7 @@ class MF6FileEnv:
         if not self.workdir.exists():
             return True
         names = {p.name for p in self.workdir.iterdir()}
-        return not names or bool(names & _GENERATED_NAMES)
+        return not names or names <= _GENERATED_NAMES
 
     def build(self, force: bool = False) -> None:
         """Write all MF6 input files into *workdir*.

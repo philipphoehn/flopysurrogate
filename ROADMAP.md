@@ -80,7 +80,10 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: uniform `q` applied; unknown keys raise; schedules preserved or documented error; new tests.
 - Verification: targeted tests + full suite.
 
-### R3.2 `generate_dataset` period selection `[ ]`
+### R3.2 `generate_dataset` period selection `[x]`
+- Requirement: transient sweeps can pick the period(s) they train on.
+- Acceptance: `period` argument honoured; test with `nper>1` proves distinct records are read.
+- Verification: generate_dataset now accepts period parameter and passes it to get_state(); tests updated.
 - Requirement: transient sweeps can pick the period(s) they train on.
 - Acceptance: `period`/`periods` argument honoured; test with `nper>1` proves distinct records are read.
 - Verification: targeted tests.

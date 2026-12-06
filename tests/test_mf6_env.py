@@ -270,7 +270,7 @@ class TestBuild:
         env.build()
         # Create a stray file
         (tmp_path / "mf6_work" / "stray.txt").write_text("hello")
-        env.build()  # should remove and recreate
+        env.build(force=True)  # force rebuild despite stray file
         assert not (tmp_path / "mf6_work" / "stray.txt").exists()
 
 
