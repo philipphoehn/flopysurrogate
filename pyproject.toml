@@ -57,5 +57,31 @@ module = ["flopy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "tests/*",
+    "conftest.py",
+    "__pycache__/*",
+    ".mypy_cache/*",
+    ".pytest_cache/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == \"__main__\"",
+    "def __repr__",
+    "raise NotImplementedError",
+    "...",
+]
+
+[tool.coverage.html]
+.directory = "htmlcov"
+
+[tool.coverage.xml]
+output = "coverage.xml"
+

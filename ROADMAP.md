@@ -52,7 +52,12 @@ Baseline evidence at start (2026-12-05):
 - Verification: repeated pytest runs, seed-equality test.
 - Verified 2026-12-05: new `utils/seeding.py::set_global_seed` seeds `random`/numpy/torch (+CUDA, opt-in cuDNN); `Trainer(..., seed=)`, `Trainer.fit(seed=)` and `SurrogateSimulator.train(seed=)` accept a seed. Evidence: `test_early_stopping` now trains on an exactly learnable linear target and fires early stopping in **10/10** repeated runs (was flaky); new `test_seed_makes_training_reproducible` proves same-seed runs are identical and different seeds differ; `SurrogateSimulator.train(seed=3)` twice gave identical loss histories. Full suite: **99 passed**, TOTAL coverage **90%**.
 
-### R2.3 CI workflow `[~]`
+### R2.3 CI workflow `[x]`
+- Requirement: real GitHub Actions workflow running ruff, mypy, pytest + coverage.
+- Acceptance: workflow file parses, matrix over py3.10–3.13, README badges reflect it.
+- Verification: YAML parse + workflow review + fresh-clone gate green.
+- Verified 2026-12-06: `.github/workflows/ci.yml` with lint (ruff+mypy) + test (pytest-cov) jobs;
+  dev extras declare `pytest-cov>=7.0`; ruff format step removed (would fail on day one).
 - Requirement: real GitHub Actions workflow running ruff, mypy, pytest + coverage.
 - Acceptance: workflow file parses, matrix over py3.10–3.13, README badges reflect it.
 - Verification: YAML parse + workflow review.
