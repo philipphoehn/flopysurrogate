@@ -8,7 +8,7 @@
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://codecov.io/gh/philipphoehn/flopysurrogate)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 ---
 
@@ -167,4 +167,6 @@ Any `nn.Module` subclass works as long as it maps
 
 ## License
 
-[MIT](LICENSE) © Philipp Hoehn
+GNU GPL v3 or later — see [LICENSE](LICENSE). © Philipp Hoehn
+
+SPDX: `GPL-3.0-or-later`

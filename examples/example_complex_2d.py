@@ -29,16 +29,16 @@ Outputs
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
-import numpy as np
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
 
 # ─── project imports ─────────────────────────────────────────────── #
 from flopy_surrogate.env.mf6_env import MF6FileEnv
@@ -47,7 +47,7 @@ from flopy_surrogate.train.trainer import Trainer
 
 # ─── paths ───────────────────────────────────────────────────────── #
 PROJECT = Path(__file__).resolve().parent.parent
-import os
+
 MF6_BIN = os.environ.get("MF6_BIN", "/tmp/flopyarcade_repo/flopyarcade/simulators/linux/mf6")
 WORKDIR = "/tmp/mf6_100_example"
 OUT = Path(__file__).resolve().parent
@@ -105,7 +105,10 @@ def main() -> None:
     # Filter out samples with dry cells
     valid = np.all(Y > -1e20, axis=1)
     X, Y = X[valid], Y[valid]
-    print(f"  Generated {len(X)} valid samples ({valid.sum()}/{valid.size} no dry cells) in {time.perf_counter()-t0:.1f}s")
+    print(
+        f"  Generated {len(X)} valid samples "
+        f"({valid.sum()}/{valid.size} no dry cells) in {time.perf_counter()-t0:.1f}s"
+    )
     print(f"  X shape: {X.shape}, Y shape: {Y.shape}")
     print(f"  Head range across samples: [{Y.min():.2f}, {Y.max():.2f}] m")
 
@@ -187,7 +190,10 @@ def main() -> None:
     elapsed = time.perf_counter() - t0
     print(f"  Steps: {n_steps}, Surrogate calls: {surrogate_calls}, MODFLOW calls: {mf_calls}")
     print(f"  Time: {elapsed:.2f}s")
-    print(f"  Max error per step: min={min(max_errs):.3f}, max={max(max_errs):.3f}, mean={np.mean(max_errs):.3f}")
+    print(
+        f"  Max error per step: min={min(max_errs):.3f}, "
+        f"max={max(max_errs):.3f}, mean={np.mean(max_errs):.3f}"
+    )
 
     # ─── 5. Save & plot ─────────────────────────────────────────────
     print("\n[5] Saving artefacts…")

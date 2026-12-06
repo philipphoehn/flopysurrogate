@@ -21,12 +21,12 @@ Quick start
 >>> heads = sim.run(X_init, total_steps=200)
 """
 
-from flopy_surrogate.core.surrogate import SurrogateSimulator
 from flopy_surrogate.core.dataset import SurrogateDataset
-from flopy_surrogate.models.mlp import MLPHeadPredictor
+from flopy_surrogate.core.surrogate import SurrogateSimulator
 from flopy_surrogate.models.base import BaseSurrogateModel
+from flopy_surrogate.models.mlp import MLPHeadPredictor
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "SurrogateSimulator",
     "SurrogateDataset",

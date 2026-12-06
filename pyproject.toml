@@ -1,13 +1,18 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "flopy-surrogate"
-version = "0.1.1"
+dynamic = ["version"]
 description = "Surrogate simulators for MODFLOW-based groundwater models with error-rebasing"
 readme = "README.md"
-license = {text = "MIT"}
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Hydrology",
+]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
@@ -23,6 +28,7 @@ dev = [
     "pytest>=7.0",
     "ruff>=0.1",
     "mypy>=1.5",
+    "pytest-cov>=7.0",
 ]
 
 [project.urls]
@@ -39,5 +45,17 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
 
+[tool.ruff.lint.per-file-ignores]
+# notebook setup cells import for interactive use; cells are linted in isolation
+"*.ipynb" = ["F401", "I001"]
+
+[tool.setuptools.dynamic]
+version = {attr = "flopy_surrogate.__version__"}
+
+[[tool.mypy.overrides]]
+module = ["flopy.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

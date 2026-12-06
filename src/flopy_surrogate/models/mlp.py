@@ -24,7 +24,16 @@ class MLPHeadPredictor(BaseSurrogateModel):
         Activation function name.  Default ``"relu"``.
     dropout : float
         Dropout probability after each hidden layer.  Default ``0.1``.
+    norm : str
+        Normalisation applied after the activation: ``"layernorm"``
+        (default), ``"batchnorm"`` or ``"none"``.  ``BatchNorm1d`` raises
+        ``ValueError`` on a trailing batch of size 1 while the model is in
+        training mode, which any dataset whose size is not a multiple of
+        ``batch_size`` produces; ``LayerNorm`` is batch-size independent and
+        is therefore the safe default.
     """
+
+    _NORM_MAP = {"layernorm": nn.LayerNorm, "batchnorm": nn.BatchNorm1d, "none": None}
 
     def __init__(
         self,
@@ -33,6 +42,7 @@ class MLPHeadPredictor(BaseSurrogateModel):
         hidden_dims: tuple[int, ...] = (256, 512, 1024),
         activation: str = "relu",
         dropout: float = 0.1,
+        norm: str = "layernorm",
     ) -> None:
         super().__init__(in_dim, out_dim)
         _ACT_MAP = {"relu": nn.ReLU, "gelu": nn.GELU, "tanh": nn.Tanh,
@@ -42,15 +52,22 @@ class MLPHeadPredictor(BaseSurrogateModel):
             raise ValueError(f"Unknown activation '{activation}'. Use one of {list(_ACT_MAP)}")
         act = act_cls()
 
+        norm_key = norm.lower()
+        if norm_key not in self._NORM_MAP:
+            raise ValueError(f"Unknown norm '{norm}'. Use one of {list(self._NORM_MAP)}")
+        norm_cls = self._NORM_MAP[norm_key]
+
         layers: list[nn.Module] = []
         prev = in_dim
         for h in hidden_dims:
             layers.extend([
                 nn.Linear(prev, h),
                 act,
-                nn.BatchNorm1d(h),
-                nn.Dropout(dropout),
             ])
+            if norm_cls is not None:
+                layers.append(norm_cls(h))
+            if dropout > 0:
+                layers.append(nn.Dropout(dropout))
             prev = h
         layers.append(nn.Linear(prev, out_dim))
         self.net = nn.Sequential(*layers)

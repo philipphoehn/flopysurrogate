@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import os
-import subprocess
+import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -14,7 +14,10 @@ from flopy_surrogate.env.mf6_env import MF6FileEnv
 
 # ─── helpers ─────────────────────────────────────────────────────────
 
-MF6_BIN = "/tmp/flopyarcade_repo/flopyarcade/simulators/linux/mf6"
+#: Every test below patches ``subprocess.run``, so the executable never has to
+#: exist. Resolving it keeps the suite portable instead of hardcoding one
+#: machine-specific ``/tmp`` path.
+MF6_BIN = os.environ.get("FLOPY_SURROGATE_MF6") or shutil.which("mf6") or "mf6"
 
 
 def _make_env(tmp_path: Path, **kw) -> MF6FileEnv:
@@ -110,8 +113,7 @@ class TestGenerateHK:
         env = _make_env(tmp_path, clay_lens_rows=(2, 4))
         hk = env._generate_hk()
         # Rows 2-4 (1-based) = indices 1:4 should be ~100x lower
-        base_env = _make_env(tmp_path, clay_lens_lens=None) if False else None
-        # Just check that lens rows have lower values than non-lens
+        # lens rows must sit below the non-lens rows
         non_lens = np.median(hk[[0, 4], :])
         lens = np.median(hk[1:4, :])
         assert lens < non_lens
@@ -322,11 +324,10 @@ class TestState:
         env = _make_env(tmp_path)
         env.build()
         # Create a fake head.hds using flopy
-        from flopy.utils import HeadFile
-        import struct
 
         # Instead, let's just mock the HeadFile
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         with patch("flopy.utils.HeadFile", return_value=mock_hf):
@@ -338,17 +339,18 @@ class TestState:
         env = _make_env(tmp_path)
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (1, 5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         with patch("flopy.utils.HeadFile", return_value=mock_hf):
             state = env.get_state()
             assert state.shape == (25,)
 
-    def test_set_state_noop(self, tmp_path):
+    def test_set_state_rejected(self, tmp_path):
         env = _make_env(tmp_path)
         state = np.ones(25, dtype=np.float32)
-        # Should not raise
-        env.set_state(state)
+        with pytest.raises(NotImplementedError, match="cannot accept an injected head field"):
+            env.set_state(state)
 
 
 # ─── set_wells / step / reset ────────────────────────────────────────
@@ -375,6 +377,7 @@ class TestWellsAndSteps:
         env = _make_env(tmp_path)
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_hf.get_data.return_value = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_result = MagicMock()
         mock_result.returncode = 0
@@ -392,6 +395,7 @@ class TestWellsAndSteps:
         env = _make_env(tmp_path)
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_hf.get_data.return_value = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_result = MagicMock()
         mock_result.returncode = 0
@@ -413,6 +417,7 @@ class TestGenerateDataset:
         env = _make_env(tmp_path, wells={"3,3": -0.1})
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         mock_result = MagicMock()
@@ -438,6 +443,7 @@ class TestGenerateDataset:
         env = _make_env(tmp_path)
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         mock_result = MagicMock()
@@ -462,6 +468,7 @@ class TestGenerateDataset:
         env = _make_env(tmp_path, wells={"3,3": -0.1})
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         mock_result = MagicMock()
@@ -509,6 +516,7 @@ class TestRemainingCoverage:
         env = _make_env(tmp_path)
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         mock_result = MagicMock()
@@ -534,6 +542,7 @@ class TestRemainingCoverage:
         env = _make_env(tmp_path, wells={"3,3": -0.1})
         env.build()
         mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
         mock_data = np.random.uniform(30, 50, (5, 5)).astype(np.float32)
         mock_hf.get_data.return_value = mock_data
         mock_result = MagicMock()
@@ -554,3 +563,138 @@ class TestRemainingCoverage:
         assert X.shape == (100, 1)
         # logger.info should have been called at least once (at i=99, 100%100==0)
         assert mock_logger.info.called
+
+
+# --- honest time axis: well_schedule / period cursor ---
+
+
+class TestWellScheduleAndPeriods:
+    """Contracts for the real MODFLOW 6 time axis added for finding C2."""
+
+    def test_well_schedule_defaults_empty(self, tmp_path):
+        env = _make_env(tmp_path)
+        assert env.well_schedule == {}
+        assert env.period_cursor == 0
+
+    def test_well_schedule_init_argument(self, tmp_path):
+        env = _make_env(tmp_path, nper=3, well_schedule={"3,3": [-0.1, -0.2, -0.3]})
+        assert env.well_schedule == {"3,3": [-0.1, -0.2, -0.3]}
+
+    def test_set_well_schedule_copies_input(self, tmp_path):
+        env = _make_env(tmp_path, nper=2)
+        schedule = {"3,3": [-0.1, -0.2]}
+        env.set_well_schedule(schedule)
+        schedule["3,3"].append(-9.9)
+        assert env.well_schedule == {"3,3": [-0.1, -0.2]}
+        assert env.period_cursor == 0
+
+    def test_period_rate_clamps_to_last_entry(self, tmp_path):
+        env = _make_env(tmp_path, nper=4)
+        env.set_well_schedule({"3,3": [-0.1, -0.3]})
+        assert env._period_rate("3,3", 1) == -0.1
+        assert env._period_rate("3,3", 2) == -0.3
+        assert env._period_rate("3,3", 3) == -0.3
+
+    def test_period_rate_without_schedule(self, tmp_path):
+        env = _make_env(tmp_path)
+        assert env._period_rate("3,3", 1) == env.wells["3,3"]
+
+    def test_wel_file_has_period_specific_rates(self, tmp_path):
+        env = _make_env(tmp_path, nper=3)
+        env.set_well_schedule({"3,3": [-0.1, -0.2, -0.4]})
+        env.build()
+        content = (tmp_path / "mf6_work" / "gwf0" / "wel").read_text()
+        for sp, q in ((1, "-0.1"), (2, "-0.2"), (3, "-0.4")):
+            block = content.split("BEGIN period  " + str(sp))[1].split("END period")[0]
+            assert q in block
+
+    def test_step_rejects_non_positive_n(self, tmp_path):
+        env = _make_env(tmp_path)
+        with pytest.raises(ValueError, match="n >= 1"):
+            env.step(n=0)
+        with pytest.raises(ValueError, match="n >= 1"):
+            env.step(n=-5)
+
+    def test_step_without_schedule_keeps_cursor_at_first_period(self, tmp_path):
+        env = _make_env(tmp_path)
+        env.build()
+        mock_result = MagicMock()
+        mock_result.returncode = 0
+        mock_result.stdout = ""
+        mock_result.stderr = ""
+        mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0]
+        mock_hf.get_data.return_value = np.zeros((5, 5), dtype=np.float32)
+        with patch("subprocess.run", return_value=mock_result), patch(
+            "flopy.utils.HeadFile", return_value=mock_hf
+        ):
+            head = tmp_path / "mf6_work" / "gwf0" / "head.hds"
+            head.parent.mkdir(parents=True, exist_ok=True)
+            head.touch()
+            env.step(n=3)
+            assert env.period_cursor == 0
+
+    def test_step_with_schedule_advances_cursor(self, tmp_path):
+        env = _make_env(tmp_path, nper=3, well_schedule={"3,3": [-0.1, -0.2, -0.3]})
+        env.build()
+        mock_result = MagicMock()
+        mock_result.returncode = 0
+        mock_result.stdout = ""
+        mock_result.stderr = ""
+        mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0, 86400.0, 172800.0]
+        mock_hf.get_data.return_value = np.zeros((5, 5), dtype=np.float32)
+        with patch("subprocess.run", return_value=mock_result), patch(
+            "flopy.utils.HeadFile", return_value=mock_hf
+        ):
+            head = tmp_path / "mf6_work" / "gwf0" / "head.hds"
+            head.parent.mkdir(parents=True, exist_ok=True)
+            head.touch()
+            # no step taken yet -> the property clamps to the first period
+            assert env.period_cursor == 0
+            env.step()
+            assert env.period_cursor == 0  # MODFLOW period 1
+            env.step(n=1)
+            assert env.period_cursor == 1
+            env.step(n=10)
+            assert env.period_cursor == 2  # clamped to the last period
+
+    def test_get_state_clamps_out_of_range_period(self, tmp_path):
+        env = _make_env(tmp_path)
+        mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0, 86400.0]
+        mock_hf.get_data.return_value = np.arange(25, dtype=np.float32)
+        with patch("flopy.utils.HeadFile", return_value=mock_hf):
+            env.get_state(period=99)
+        mock_hf.get_data.assert_called_once_with(kstpkper=(0, 1))
+
+    def test_get_state_explicit_period(self, tmp_path):
+        env = _make_env(tmp_path)
+        mock_hf = MagicMock()
+        mock_hf.get_times.return_value = [0.0, 86400.0, 172800.0]
+        mock_hf.get_data.return_value = np.arange(25, dtype=np.float32)
+        with patch("flopy.utils.HeadFile", return_value=mock_hf):
+            env.get_state(period=1)
+        mock_hf.get_data.assert_called_once_with(kstpkper=(0, 1))
+
+    def test_set_state_rejected(self, tmp_path):
+        env = _make_env(tmp_path)
+        with pytest.raises(NotImplementedError, match="cannot accept an injected head field"):
+            env.set_state(np.ones(25, dtype=np.float32))
+
+    def test_set_wells_clears_schedule_and_cursor(self, tmp_path):
+        env = _make_env(tmp_path, nper=3, well_schedule={"3,3": [-0.1, -0.2, -0.3]})
+        env._period_cursor = 2
+        env.build()
+        mock_result = MagicMock()
+        mock_result.returncode = 0
+        mock_result.stdout = ""
+        mock_result.stderr = ""
+        with patch("subprocess.run", return_value=mock_result):
+            head = tmp_path / "mf6_work" / "gwf0" / "head.hds"
+            head.parent.mkdir(parents=True, exist_ok=True)
+            head.touch()
+            env.set_wells({"2,2": -0.2})
+        assert env.wells == {"2,2": -0.2}
+        assert env.well_schedule == {}
+        assert env.period_cursor == 0

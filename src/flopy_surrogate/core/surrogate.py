@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import torch
 
+from flopy_surrogate.core.checkpoint import load_checkpoint, save_checkpoint
 from flopy_surrogate.core.dataset import SurrogateDataset
 from flopy_surrogate.models.base import BaseSurrogateModel
 from flopy_surrogate.train.trainer import Trainer
@@ -62,6 +63,7 @@ class SurrogateSimulator:
         lr: float = 3e-4,
         patience: int = 15,
         save_path: str | Path | None = None,
+        seed: int | None = None,
     ) -> dict[str, list[float]]:
         """Train the surrogate model.
 
@@ -80,6 +82,8 @@ class SurrogateSimulator:
             Early-stopping patience (epochs without val improvement).
         save_path : str or Path, optional
             If given, the best model is saved here (``.pt``).
+        seed : int, optional
+            Seed for every RNG stream, so a run can be repeated exactly.
 
         Returns
         -------
@@ -87,7 +91,9 @@ class SurrogateSimulator:
             History with ``"train_loss"`` and (if valid) ``"val_loss"`` lists.
         """
         ds_train = SurrogateDataset(X_train, Y_train)
-        ds_val = SurrogateDataset(X_val, Y_val) if X_val is not None else None
+        ds_val: SurrogateDataset | None = None
+        if X_val is not None and Y_val is not None:
+            ds_val = SurrogateDataset(X_val, Y_val)
 
         trainer = Trainer(
             model=self.model,
@@ -96,6 +102,7 @@ class SurrogateSimulator:
             device=self.device,
             lr=lr,
             patience=patience,
+            seed=seed,
         )
         history = trainer.fit(epochs=epochs, batch_size=batch_size, save_path=save_path)
         self._trained = True
@@ -182,19 +189,25 @@ class SurrogateSimulator:
     # persistence
     # ------------------------------------------------------------------ #
     def save(self, path: str | Path) -> None:
-        """Save model weights to *path* (``.pt``)."""
-        torch.save({
-            "model_state_dict": self.model.state_dict(),
-            "in_dim": self.model.in_dim,
-            "out_dim": self.model.out_dim,
-            "rebase_every": self.rebase_every,
-        }, path)
-        logger.info("model saved to %s", path)
+        """Save model weights and metadata to *path* (``.pt``).
+
+        The payload uses the single documented layout from
+        :mod:`flopy_surrogate.core.checkpoint`, so files written here and files
+        written by :meth:`~flopy_surrogate.train.trainer.Trainer.fit` are
+        interchangeable.
+        """
+        save_checkpoint(path, self.model, extra={"rebase_every": self.rebase_every})
 
     def load(self, path: str | Path) -> None:
-        """Load model weights from *path*."""
-        ckpt = torch.load(path, map_location=self.device, weights_only=True)
-        self.model.load_state_dict(ckpt["model_state_dict"])
+        """Load weights from *path* (current or legacy layout).
+
+        Raises
+        ------
+        ValueError
+            If the checkpoint declares a different ``in_dim`` than the model,
+            instead of letting PyTorch silently broadcast a wrong-shaped weight.
+        """
+        ckpt = load_checkpoint(path, self.model, device=self.device)
         if "rebase_every" in ckpt:
             self.rebase_every = ckpt["rebase_every"]
         self._trained = True

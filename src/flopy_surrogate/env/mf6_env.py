@@ -29,11 +29,71 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+#: Environment variable consulted when resolving the ``mf6`` executable.
+ENV_VAR = "FLOPY_SURROGATE_MF6"
+
+#: Locations probed last, only for convenience on development machines.
+_KNOWN_LOCATIONS = (
+    "~/mf6",
+    "/usr/local/bin/mf6",
+    "/usr/bin/mf6",
+    "/opt/mf6/mf6",
+)
+
+#: Names :meth:`MF6FileEnv.build` writes, used to guard against deleting an
+#: unrelated directory that a caller pointed ``workdir`` at.
+_GENERATED_NAMES = frozenset({"mfsim.nam", "gwf0"})
+
+
+def find_mf6_binary(explicit: str | None = None) -> str:
+    """Locate a MODFLOW 6 executable.
+
+    Resolution order: the *explicit* argument, the ``FLOPY_SURROGATE_MF6``
+    environment variable, ``mf6`` on ``PATH``, then a few well-known development
+    locations. The error message lists every probe so the user knows what to set.
+
+    Parameters
+    ----------
+    explicit : str, optional
+        Explicit path to the executable; highest priority.
+
+    Returns
+    -------
+    str
+        Path to an executable file.
+
+    Raises
+    ------
+    RuntimeError
+        If no executable can be found.
+    """
+    probed: list[Path] = []
+    if explicit:
+        probed.append(Path(explicit).expanduser())
+    env_val = os.environ.get(ENV_VAR)
+    if env_val:
+        probed.append(Path(env_val).expanduser())
+    on_path = shutil.which("mf6")
+    if on_path:
+        probed.append(Path(on_path))
+    for loc in _KNOWN_LOCATIONS:
+        probed.append(Path(loc).expanduser())
+
+    for cand in probed:
+        if cand.is_file() and os.access(str(cand), os.X_OK):
+            logger.debug("using mf6 binary %s", cand)
+            return str(cand)
+
+    raise RuntimeError(
+        "No MODFLOW 6 (mf6) executable found. Set the "
+        f"{ENV_VAR} environment variable or install mf6 on PATH. "
+        f"Probed: {[str(p) for p in probed]}"
+    )
 
 
 class MF6FileEnv:
@@ -56,6 +116,12 @@ class MF6FileEnv:
         Set either to ``None`` to disable that boundary.
     wells : dict[str, float]
         Mapping ``"row,col"`` (1-based) to well rate (m³/s, negative=pumping).
+    well_schedule : dict[str, list[float]] | None, optional
+        Per-stress-period well rates.  Every key must also appear in *wells*;
+        each list holds one rate per stress period and its last entry is
+        reused for the remaining periods.  When a schedule is set, :meth:`step`
+        advances through genuine MODFLOW stress periods instead of repeating
+        one steady state.
     hk_median, hk_sigma : float
         Log-normal hydraulic conductivity: median value and σ of ln(K).
     clay_lens_rows : tuple[int, int] | None
@@ -68,8 +134,8 @@ class MF6FileEnv:
 
     def __init__(
         self,
-        mf6_binary: str,
-        workdir: str,
+        mf6_binary: str | None = None,
+        workdir: str | None = None,
         nrow: int = 100,
         ncol: int = 100,
         delr: float = 10.0,
@@ -79,6 +145,7 @@ class MF6FileEnv:
         chd_left_head: float | None = 50.0,
         chd_right_head: float | None = 30.0,
         wells: dict[str, float] | None = None,
+        well_schedule: dict[str, list[float]] | None = None,
         hk_median: float = 1e-3,
         hk_sigma: float = 0.8,
         clay_lens_rows: tuple[int, int] | None = (45, 55),
@@ -86,6 +153,10 @@ class MF6FileEnv:
         nper: int = 1,
         strt: float = 40.0,
     ) -> None:
+        if workdir is None:
+            raise ValueError("MF6FileEnv requires a workdir")
+        if mf6_binary is None:
+            mf6_binary = find_mf6_binary(None)
         self.mf6_binary = mf6_binary
         self.workdir = Path(workdir)
         self.nrow = nrow
@@ -97,6 +168,8 @@ class MF6FileEnv:
         self.chd_left_head = chd_left_head
         self.chd_right_head = chd_right_head
         self.wells = wells or {}
+        self.well_schedule = {k: list(v) for k, v in (well_schedule or {}).items()}
+        self._period_cursor = -1
         self.hk_median = hk_median
         self.hk_sigma = hk_sigma
         self.clay_lens_rows = clay_lens_rows
@@ -162,7 +235,8 @@ class MF6FileEnv:
         nlay = len(self.botm)
         p.write_text(
             "BEGIN options\n  LENGTH_UNITS  meters\nEND options\n\n"
-            f"BEGIN dimensions\n  NLAY  {nlay}\n  NROW  {self.nrow}\n  NCOL  {self.ncol}\nEND dimensions\n\n"
+            f"BEGIN dimensions\n  NLAY  {nlay}\n  NROW  {self.nrow}\n"
+            f"  NCOL  {self.ncol}\nEND dimensions\n\n"
             "BEGIN griddata\n"
             f"  delr\n    CONSTANT  {self.delr}\n"
             f"  delc\n    CONSTANT  {self.delc}\n"
@@ -241,11 +315,19 @@ class MF6FileEnv:
         ]
         for sp in range(1, self.nper + 1):
             lines.append(f"BEGIN period  {sp}\n")
-            for key, q in self.wells.items():
+            for key in self.wells:
                 row, col = key.split(",")
+                q = self._period_rate(key, sp)
                 lines.append(f"  1  {row}  {col}  {q}\n")
             lines.append(f"END period  {sp}\n\n")
         p.write_text("".join(lines))
+
+    def _period_rate(self, key: str, period: int) -> float:
+        """Well rate for *key* in 1-based *period*, honouring a schedule."""
+        schedule = self.well_schedule.get(key)
+        if schedule:
+            return schedule[min(period - 1, len(schedule) - 1)]
+        return self.wells[key]
 
     def _write_oc(self) -> None:
         p = self.workdir / "gwf0" / "oc"
@@ -256,7 +338,10 @@ class MF6FileEnv:
             "END options\n\n",
         ]
         for sp in range(1, self.nper + 1):
-            lines.append(f"BEGIN period  {sp}\n  SAVE  HEAD  ALL\n  SAVE  BUDGET  ALL\nEND period  {sp}\n\n")
+            lines.append(
+                f"BEGIN period  {sp}\n  SAVE  HEAD  ALL\n"
+                f"  SAVE  BUDGET  ALL\nEND period  {sp}\n\n"
+            )
         p.write_text("".join(lines))
 
     def _write_tdis(self) -> None:
@@ -276,15 +361,45 @@ class MF6FileEnv:
         p.write_text(
             "BEGIN options\nEND options\n\n"
             "BEGIN nonlinear\n  OUTER_DVCLOSE  1.0e-7\n  OUTER_MAXIMUM  50\nEND nonlinear\n\n"
-            "BEGIN linear\n  INNER_MAXIMUM  1000\n  INNER_DVCLOSE  1.0e-7\n  INNER_RCLOSE  1.0e-7\nEND linear\n"
+            "BEGIN linear\n  INNER_MAXIMUM  1000\n"
+            "  INNER_DVCLOSE  1.0e-7\n  INNER_RCLOSE  1.0e-7\nEND linear\n"
         )
 
     # ------------------------------------------------------------------ #
     # public API
     # ------------------------------------------------------------------ #
-    def build(self) -> None:
-        """Write all MF6 input files into *workdir*."""
+    def _looks_generated(self) -> bool:
+        """True when *workdir* is empty or only holds files this class writes."""
+        if not self.workdir.exists():
+            return True
+        names = {p.name for p in self.workdir.iterdir()}
+        return not names or bool(names & _GENERATED_NAMES)
+
+    def build(self, force: bool = False) -> None:
+        """Write all MF6 input files into *workdir*.
+
+        An existing *workdir* is replaced only when it is empty or already looks
+        like this class's output. Deleting whatever the caller pointed ``workdir``
+        at would destroy unrelated data, so anything else raises; pass ``force=True``
+        to override deliberately.
+
+        Parameters
+        ----------
+        force : bool
+            Delete *workdir* even when it does not look generated.
+
+        Raises
+        ------
+        RuntimeError
+            If *workdir* exists, is non-empty and holds foreign content.
+        """
         if self.workdir.exists():
+            if not force and not self._looks_generated():
+                raise RuntimeError(
+                    f"{self.workdir} exists and does not look like an MF6FileEnv "
+                    "workdir (no mfsim.nam); refusing to delete it. Point workdir "
+                    "somewhere else or pass force=True."
+                )
             shutil.rmtree(self.workdir)
         self._ensure_dirs()
         self._write_mfsim_nam()
@@ -319,37 +434,94 @@ class MF6FileEnv:
         self._solved = True
         logger.info("mf6 solved successfully")
 
-    def get_state(self) -> np.ndarray:
-        """Return the current head field as a flat float32 vector."""
+    def get_state(self, period: int | None = None) -> np.ndarray:
+        """Return a head field from ``head.hds`` as a flat float32 vector.
+
+        Parameters
+        ----------
+        period : int, optional
+            0-based time-record (stress-period) index.  Defaults to the current
+            :attr:`period_cursor`; out-of-range indices are clamped to the last
+            record MODFLOW actually wrote.
+        """
         from flopy.utils import HeadFile
 
         hf = HeadFile(str(self.workdir / "gwf0" / "head.hds"))
-        data = hf.get_data()
+        n_times = len(hf.get_times())
+        if period is None:
+            period = self.period_cursor
+        period = max(0, min(int(period), n_times - 1))
+        data = hf.get_data(kstpkper=(0, period))
         if data.ndim == 3:
-            data = data[0]  # first (only) timestep for steady-state
+            data = data[0]
         return np.asarray(data, dtype=np.float32).flatten()
 
     def set_state(self, state: np.ndarray) -> None:
-        """MF6 is file-based; state is set by rewriting IC and re-solving.
+        """Injecting an arbitrary head field is not supported by this env.
 
-        This is a no-op placeholder – for rebase we simply re-solve.
+        MODFLOW 6 integrates the flow equation from its stresses and initial
+        conditions, so a hand-written head array would be overwritten by the
+        next solve.  Accepting *state* silently would hide data loss, so this
+        method raises instead.  Advance time with :meth:`step`, or change the
+        forcing with :meth:`set_wells` / :meth:`set_well_schedule`.
+
+        Raises
+        ------
+        NotImplementedError
+            Always: MODFLOW 6 solves from stresses, not from a state vector.
         """
-        pass
+        raise NotImplementedError(
+            "MF6FileEnv cannot accept an injected head field: MODFLOW 6 solves "
+            "from stresses, not from a state vector. Advance time with step(n), "
+            "or change the forcing with set_wells()/set_well_schedule()."
+        )
+
+    def set_well_schedule(self, well_schedule: dict[str, list[float]]) -> None:
+        """Install per-stress-period well rates and rewind the period cursor."""
+        self.well_schedule = {k: list(v) for k, v in well_schedule.items()}
+        self._period_cursor = -1
 
     def set_wells(self, wells: dict[str, float]) -> None:
-        """Update well rates and re-solve."""
-        self.wells = wells
+        """Replace the well rates, drop any schedule and re-solve."""
+        self.wells = dict(wells)
+        self.well_schedule.clear()
+        self._period_cursor = -1
         self._write_gwf0_nam()
         self._write_wel()
         self.solve()
 
+    @property
+    def period_cursor(self) -> int:
+        """0-based index of the stress period returned by the last :meth:`step`."""
+        return max(self._period_cursor, 0)
+
     def step(self, n: int | None = None) -> np.ndarray:
-        """Solve (steady-state) and return the state."""
+        """Advance the simulation by *n* stress periods and return the heads.
+
+        MODFLOW 6 writes one output record per stress period, so with a
+        ``well_schedule`` each call moves :attr:`period_cursor` forward and
+        returns the field at the end of that period.  Without a schedule every
+        period carries identical stresses, so the returned fields are
+        necessarily identical - a property of the model definition, not of
+        this wrapper.
+
+        Raises
+        ------
+        ValueError
+            If *n* is smaller than 1.
+        """
+        n = 1 if n is None else int(n)
+        if n < 1:
+            raise ValueError(f"step(n) requires n >= 1, got {n}")
+        if self.well_schedule:
+            self._period_cursor = min(self._period_cursor + n, self.nper - 1)
+            self._write_wel()
         self.solve()
         return self.get_state()
 
     def reset(self) -> np.ndarray:
-        """Re-solve from scratch."""
+        """Rewind the period cursor and return the first period's heads."""
+        self._period_cursor = -1
         self.solve()
         return self.get_state()
 

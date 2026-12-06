@@ -9,6 +9,9 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
+from flopy_surrogate.core.checkpoint import save_checkpoint
+from flopy_surrogate.utils.seeding import set_global_seed
+
 logger = logging.getLogger(__name__)
 
 
@@ -41,6 +44,7 @@ class Trainer:
         lr: float = 3e-4,
         patience: int = 15,
         loss_fn: nn.Module | None = None,
+        seed: int | None = None,
     ) -> None:
         self.model = model
         self.device = device or torch.device("cpu")
@@ -48,6 +52,7 @@ class Trainer:
         self.val_ds = val_ds
         self.patience = patience
         self.loss_fn = loss_fn or nn.MSELoss()
+        self.seed = seed
         self.optimizer = torch.optim.Adam(model.parameters(), lr=lr)
         self.scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
             self.optimizer, mode="min", factor=0.5, patience=5
@@ -58,19 +63,28 @@ class Trainer:
         epochs: int = 100,
         batch_size: int = 128,
         save_path: str | Path | None = None,
+        seed: int | None = None,
     ) -> dict[str, list[float]]:
         """Run the training loop.
+
+        ``seed`` (default: the value given to :meth:`__init__`) seeds every RNG
+        stream at the start of the run, making batch order and any NumPy
+        sampling reproducible.  Weight initialisation happens when the model is
+        constructed, so seed the global RNGs before building the model to fix
+        the weights as well.
 
         Returns
         -------
         dict with ``"train_loss"`` and ``"val_loss"`` lists.
         """
+        set_global_seed(self.seed if seed is None else seed)
         dl_train = DataLoader(self.train_ds, batch_size=batch_size, shuffle=True)
         dl_val = DataLoader(self.val_ds, batch_size=batch_size * 2) if self.val_ds else None
 
         history: dict[str, list[float]] = {"train_loss": [], "val_loss": []}
         best_val = float("inf")
         epochs_no_improve = 0
+        wrote_checkpoint = False
 
         for epoch in range(epochs):
             self.model.train()
@@ -116,11 +130,18 @@ class Trainer:
                     best_val = val_loss
                     epochs_no_improve = 0
                     if save_path is not None:
-                        torch.save(self.model.state_dict(), save_path)
+                        save_checkpoint(save_path, self.model, epoch=epoch, metric=val_loss)
+                        wrote_checkpoint = True
                 else:
                     epochs_no_improve += 1
                     if epochs_no_improve >= self.patience:
                         logger.info("early stopping at epoch %d", epoch + 1)
                         break
+
+        if save_path is not None and not wrote_checkpoint:
+            # save_path must never be a silent no-op: without a validation split
+            # there is no early-stopping signal, so the final weights are written
+            # instead of nothing at all.
+            save_checkpoint(save_path, self.model, epoch=epochs - 1)
 
         return history
