@@ -21,8 +21,8 @@ from flopy_surrogate import (
 )
 from flopy_surrogate.env.flopy_env import FloPyGroundwaterEnv
 from flopy_surrogate.models.base import BaseSurrogateModel as BS
-from flopy_surrogate.models.mlp import MLPHeadPredictor as concrete_model
 from flopy_surrogate.models.mlp import MLPHeadPredictor as MLP
+from flopy_surrogate.models.mlp import MLPHeadPredictor as concrete_model
 from flopy_surrogate.train.trainer import Trainer
 from flopy_surrogate.utils.plotting import plot_head_comparison
 from flopy_surrogate.utils.seeding import set_global_seed

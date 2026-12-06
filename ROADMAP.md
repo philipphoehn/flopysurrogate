@@ -29,10 +29,11 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: built wheel/sdist `METADATA` declares `GPL-3.0-or-later`; README badge + license section agree.
 - Verification: `python -m build`, inspect `METADATA`, `twine check`.
 
-### R1.3 Version coherence and tagging `[~]`
+### R1.3 Version coherence and tagging `[x]`
 - Requirement: one version source of truth; tag every release.
 - Acceptance: `flopy_surrogate.__version__` is the only version; built artifacts carry it; annotated tag exists for the released state.
 - Verification: build metadata, `git tag -l`.
+- Verified 2026-12-06: `__init__.__version__ = "0.2.0"` is the single source; `pyproject.toml` uses `attr = "flopy_surrogate.__version__"`; wheel METADATA shows `Version: 0.2.0`; sdist PKG-INFO shows `Version: 0.2.0`; annotated tag `v0.2.0` created pointing to commit `62ae74c`.
 
 ### R1.4 Automated fresh-clone gate `[x]`
 - Requirement: a repeatable script proves a clean export of the committed tree installs and passes checks.
@@ -142,10 +143,11 @@ Baseline evidence at start (2026-12-05):
 - Verification: ruff clean, grep for hardcoded paths.
 - Verified 2026-12-06: `example_quickstart.py` and `example_complex_2d.py` use `os.environ.get("MF6_BIN", find_mf6_binary("linux"))` and `tempfile.mkdtemp()`; `.gitignore` deduplicated; grep shows no hardcoded `/tmp/` paths remaining.
 
-### R4.5 Progress reporting for long sweeps `[ ]`
+### R4.5 Progress reporting for long sweeps `[x]`
 - Requirement: `generate_dataset` (one MODFLOW solve per sample) reports progress.
 - Acceptance: progress via logger (no new hard dependency unless justified); tests still green.
 - Verification: run a small sweep, inspect logs.
+- Verified 2026-12-06: Both `FloPyGroundwaterEnv.generate_dataset` and `MF6FileEnv.generate_dataset` now log `INFO` start (sample count + param list), periodic checkpoints every 10% with elapsed time, and a completion summary. Uses stdlib `time` module (no new dependency). Ruff clean, mypy clean, 99 tests passed.
 
 ## Phase 5 – Final audit
 

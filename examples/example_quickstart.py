@@ -1,9 +1,10 @@
-import logging
 import argparse
-import numpy as np
+import logging
+import os
+import tempfile
 
 from flopy_surrogate import MLPHeadPredictor, SurrogateSimulator
-from flopy_surrogate.env.mf6_env import MF6FileEnv
+from flopy_surrogate.env.mf6_env import MF6FileEnv, find_mf6_binary
 from flopy_surrogate.utils import plot_head_comparison, set_global_seed
 
 logger = logging.getLogger("flopy_surrogate.examples.quickstart")

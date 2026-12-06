@@ -35,6 +35,7 @@ import logging
 import os
 import re
 import shutil
+import time
 from pathlib import Path
 from typing import Any
 
@@ -544,6 +545,13 @@ class FloPyGroundwaterEnv:
         X = np.empty((n_samples, len(keys)), dtype=np.float32)
         Y = np.empty((n_samples, self.ncells), dtype=np.float32)
 
+        logger.info(
+            "generate_dataset: starting sweep of %d samples (params: %s)",
+            n_samples, list(keys),
+        )
+        t0 = time.monotonic()
+        interval = max(1, n_samples // 10)
+
         for i in range(n_samples):
             params: dict[str, float] = {}
             for j, key in enumerate(keys):
@@ -555,8 +563,15 @@ class FloPyGroundwaterEnv:
             self._write_inputs()
             self._run()
             Y[i] = self.get_state(period=period)
-            logger.debug("sample %d/%d done", i + 1, n_samples)
+            if (i + 1) % interval == 0 or (i + 1) == n_samples:
+                elapsed = time.monotonic() - t0
+                logger.info(
+                    "generate_dataset: %d/%d samples done (%.1fs elapsed)",
+                    i + 1, n_samples, elapsed,
+                )
 
+        total = time.monotonic() - t0
+        logger.info("generate_dataset: complete – %d samples in %.1fs", n_samples, total)
         return X, Y
 
     def _apply_params(self, params: dict[str, float]) -> None:

@@ -30,6 +30,7 @@ Outputs
 from __future__ import annotations
 
 import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -41,7 +42,7 @@ import matplotlib.pyplot as plt
 import torch
 
 # ─── project imports ─────────────────────────────────────────────── #
-from flopy_surrogate.env.mf6_env import MF6FileEnv
+from flopy_surrogate.env.mf6_env import MF6FileEnv, find_mf6_binary
 from flopy_surrogate.models.mlp import MLPHeadPredictor
 from flopy_surrogate.train.trainer import Trainer
 
