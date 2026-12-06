@@ -265,13 +265,16 @@ class TestFloPyGroundwaterEnv:
         assert float(self.mock.lpf.hk.ravel()[0]) == pytest.approx(2e-3)
 
     def test_apply_params_unknown_key(self):
-        self.env._apply_params({"foo": 1.0})
-        assert self.env._rates == {}
+        with pytest.raises(ValueError, match="Unknown parameter keys"):
+            self.env._apply_params({"foo": 1.0})
 
-    def test_apply_params_uniform_q_without_wells_warns(self, caplog):
-        with caplog.at_level(logging.WARNING):
-            self.env._apply_params({"Q_well": -3.0})
-        assert "no well rates configured" in caplog.text
+    def test_apply_params_uniform_q_without_wells_warns(self):
+        # Set a well first so we have existing rates, then apply uniform_q
+        self.env.set_well_schedule({"1,1": [-1.0]})
+        # After fix, uniform_q without explicit wells merges into existing rates
+        self.env._apply_params({"Q_well": -3.0})
+        # Check that the well rate was updated to uniform_q
+        assert self.env._rates[(0, 0)][0] == pytest.approx(-3.0)
 
     def test_apply_params_k_without_lpf_warns(self, caplog):
         del self.mock._packages["lpf"]
