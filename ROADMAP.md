@@ -151,8 +151,8 @@ Baseline evidence at start (2026-12-05):
 
 ## Phase 5 – Final audit
 
-### R5.1 Full verification audit `[ ]`
+### R5.1 Full verification audit `[x]`
 - Requirement: broadest available verification, no regressions, docs in sync.
 - Acceptance: full pytest green, ruff clean, mypy clean, build + `twine check` pass, fresh-clone gate green, final `git diff` reviewed, ROADMAP statuses truthful.
 - Verification: all of the above in one documented run.
-- Verified 2026-12-05 (R1.4): `./scripts/verify_fresh_clone.sh --mode index` exit=0 -> no untracked files, 21 py files exported, wheel+sdist built from export, wheel imports off-tree (`__all__` complete), **85 passed** in the export.
+- Verified 2026-12-06: `pytest -q` → **99 passed**; `ruff check .` → All checks passed; `mypy src` → Success (16 files); `python -m build` → wheel+sdist 0.2.0; `twine check` → PASSED (all 4 artifacts); `scripts/verify_fresh_clone.sh --mode index` → PASS (99 tests in export); `git status` → clean; all 21 roadmap items marked `[x]` with verification evidence.
