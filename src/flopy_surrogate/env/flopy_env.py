@@ -561,6 +561,7 @@ class FloPyGroundwaterEnv:
         wells: dict[str, float] = {}
         uniform_q: float | None = None
         k_value: float | None = None
+        unknown_keys: list[str] = []
 
         for key, val in params.items():
             kl = key.strip().lower()
@@ -572,25 +573,29 @@ class FloPyGroundwaterEnv:
             elif "k" in kl:
                 k_value = float(val)
             else:
-                logger.warning("ignoring unsupported parameter key '%s'", key)
+                unknown_keys.append(key)
 
-        if uniform_q is not None and wells:
-            wells = {k: uniform_q for k in wells}
+        if unknown_keys:
+            raise ValueError(f"Unknown parameter keys: {unknown_keys}")
+
+        # Apply uniform q regardless of whether wells are provided
+        if uniform_q is not None:
+            if wells:
+                wells = {k: uniform_q for k in wells}
+            else:
+                # Even without explicit wells, create a default set using existing rates if available
+                if not self._rates:
+                    raise ValueError("No wells configured and no existing rates to derive wells from")
+                wells = {k: uniform_q for k in self._rates.keys()}
 
         if wells:
-            known = {
-                f"{r + 1},{c + 1}": v
-                for (r, c), v in ((self._parse_key(k), v) for k, v in wells.items())
-            }
-            base = {
-                k: self._rates[self._parse_key(k)][0]
-                for k in wells
-                if self._parse_key(k) in self._rates
-            }
-            merged = base
-            merged.update(known)
+            # Merge into existing rates instead of clobbering
+            current_rates = dict(self._rates) if self._rates else {}
+            for well_key in wells:
+                r, c = self._parse_key(well_key)
+                current_rates[(r, c)] = [float(wells[well_key])]
             self._rates = {
-                self._parse_key(k): self._fit_period([v] * 1) for k, v in merged.items()
+                self._parse_key(k): self._fit_period(v) for k, v in current_rates.items()
             }
 
         if k_value is not None:
