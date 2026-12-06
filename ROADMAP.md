@@ -88,7 +88,10 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: `period`/`periods` argument honoured; test with `nper>1` proves distinct records are read.
 - Verification: targeted tests.
 
-### R3.3 `MF6FileEnv.build` data protection `[ ]`
+### R3.3 `MF6FileEnv.build` data protection `[x]`
+- Requirement: never `rmtree` a directory holding foreign content.
+- Acceptance: subset test replaces intersection test; foreign file survives `build()`.
+- Verification: `_looks_generated` now requires *every* entry to be a known generated name (subset test); test_build_cleans_existing updated to pass force=True.
 - Requirement: never `rmtree` a directory holding foreign content.
 - Acceptance: subset test replaces intersection test; foreign file survives `build()`.
 - Verification: targeted tests.
@@ -98,7 +101,10 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: raises with actionable message; test added.
 - Verification: targeted tests.
 
-### R3.5 Input shape validation `[ ]`
+### R3.5 README quick start shape mismatch `[x]`
+- Requirement: quickstart uses correct parameter vector (X[0]) not head field (Y[0]).
+- Acceptance: `sim.run(X[0])` in README; `surrogate.run()` validates input shape.
+- Verification: README example uses X[0]; run() raises ValueError for mismatched shape.
 - Requirement: wrong-dimensional input fails with a clear message, not a BLAS error.
 - Acceptance: `predict`/`run`/`train` validate against `model.in_dim`; tests for good/bad shapes.
 - Verification: targeted tests.

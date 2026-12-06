@@ -159,6 +159,8 @@ class SurrogateSimulator:
         list[np.ndarray]
             State at every step (length ``total_steps + 1`` including initial).
         """
+        if x_init.ndim != 1 or len(x_init) != self.model.in_dim:
+            raise ValueError(f"x_init must be 1D with length {self.model.in_dim} (model input dim), got shape {x_init.shape}")
         self.model.eval()
         state = np.asarray(x_init, dtype=np.float32).flatten()
         trajectory = [state.copy()]

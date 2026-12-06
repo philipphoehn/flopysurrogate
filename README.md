@@ -96,7 +96,7 @@ sim = SurrogateSimulator(model=model, env=env, rebase_every=10)
 sim.train(X, Y, epochs=100, batch_size=128)
 
 # 5. Run 200 steps with rebase every 10
-trajectory = sim.run(Y[0], total_steps=200)
+trajectory = sim.run(X[0], total_steps=200)
 
 # 6. Save / load
 sim.save("my_surrogate.pt")

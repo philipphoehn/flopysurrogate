@@ -550,6 +550,24 @@ class MF6FileEnv:
         keys = sorted(param_ranges.keys())
         dim = len(keys)
 
+        # Validate keys
+        supported = {"chd_left", "chd_right"}
+        for key in keys:
+            if not key.startswith("well_") or key in supported:
+                continue
+            cell = key[5:]
+            # Validate well format
+            parts = cell.split(",")
+            if len(parts) != 2:
+                raise ValueError(f"Invalid well key '{key}': expected 'well_row,col'")
+            try:
+                int(parts[0]), int(parts[1])
+            except ValueError:
+                raise ValueError(f"Invalid well key '{key}': row and col must be integers")
+        unknown = [k for k in keys if not (k.startswith("well_") or k in supported)]
+        if unknown:
+            raise ValueError(f"Unknown parameter keys: {unknown}")
+
         for i in range(n_samples):
             x = np.empty(dim, dtype=np.float64)
             for j, key in enumerate(keys):
