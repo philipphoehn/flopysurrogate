@@ -18,8 +18,7 @@ MODFLOW solution every *k* steps to prevent error drift. You define the
 surrogate architecture, the rebase interval, and the data pipeline – all in a
 few lines of Python.
 
-Built on the [2020 FloPyArcade / FloPySurrogate experiments](https://github.com/philipphoehn/FloPySurrogate)
-by Philipp Hoehn, modernised to **PyTorch 2**, a clean package layout, and an
+Modernised to **PyTorch 2**, a clean package layout, and an
 extensible model interface so you can plug in any architecture (MLP, CNN, U-Net,
 graph network, …).
 
@@ -32,7 +31,6 @@ graph network, …).
 | MODFLOW is slow for large / long simulations | Surrogate predicts *N* steps in milliseconds |
 | Surrogates drift over long horizons | **Rebase** against ground truth every *k* steps |
 | Every model is different | User-supplied `nn.Module` + `FloPyGroundwaterEnv` |
-| Old code was monolithic, Keras 2, 2020-era | Clean PyTorch 2 package, typed, tested |
 
 ---
 
