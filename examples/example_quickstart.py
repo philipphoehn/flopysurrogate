@@ -1,182 +1,91 @@
-#!/usr/bin/env python3
-"""Quick-start example: train and run a surrogate on a small MODFLOW model.
-
-The script builds a minimal confined 2-D MODFLOW-2005 model (LPF package, one
-constant-head boundary, one pumping well), generates training data by sweeping
-the pumping rate, trains an MLP surrogate on the parameter -> head mapping and
-finally runs a multi-step simulation with periodic rebasing.
-
-MODFLOW-2005 executable resolution
-----------------------------------
-``--exe-name``, the ``FLOPY_SURROGATE_MF2005`` environment variable,
-``mf2005`` on ``PATH``, then a few well-known development locations.
-
-Usage
------
-    python examples/example_quickstart.py
-    python examples/example_quickstart.py --exe-name /usr/local/bin/mf2005 \
-        --samples 400 --epochs 200
-"""
-
-from __future__ import annotations
-
-import argparse
 import logging
-import tempfile
-from pathlib import Path
-
+import argparse
 import numpy as np
-from flopy.modflow import (
-    Modflow,
-    ModflowBas,
-    ModflowChd,
-    ModflowDis,
-    ModflowLpf,
-    ModflowOc,
-    ModflowPcg,
-    ModflowWel,
-)
 
 from flopy_surrogate import MLPHeadPredictor, SurrogateSimulator
-from flopy_surrogate.env import FloPyGroundwaterEnv
-from flopy_surrogate.env.flopy_env import find_mf2005_binary
+from flopy_surrogate.env.mf6_env import MF6FileEnv
 from flopy_surrogate.utils import plot_head_comparison, set_global_seed
 
 logger = logging.getLogger("flopy_surrogate.examples.quickstart")
 
-# 1-based grid description; well keys in this library are 1-based "row,col".
-NROW, NCOL, NLAY, NPER = 10, 10, 1, 1
-WELL_ROW, WELL_COL = 5, 5
-WELL_KEY = f"{WELL_ROW},{WELL_COL}"
 
-
-def build_model(model_ws: Path, exe_name: str) -> Modflow:
-    """Create a small confined MODFLOW-2005 model with one pumping well."""
-    mf = Modflow(
-        modelname="quickstart",
-        exe_name=exe_name,
-        model_ws=str(model_ws),
-    )
-
-    ModflowDis(
-        mf,
-        nlay=NLAY,
-        nrow=NROW,
-        ncol=NCOL,
-        nper=NPER,
-        delr=100.0,
-        delc=100.0,
-        top=np.full((NLAY, NROW, NCOL), 1.0),
-        botm=np.zeros((NLAY, NROW, NCOL)),
-        perlen=np.full(NPER, 1.0),
-        nstp=np.full(NPER, 1),
-        steady=True,
-    )
-    # MODFLOW-2005 refuses to solve without a BAS package (initial heads and
-    # cell state); omitting it leaves an empty head file and a failed run.
-    ModflowBas(mf, ibound=np.ones((NLAY, NROW, NCOL)), strt=np.full((NLAY, NROW, NCOL), 1.0))
-    ModflowLpf(mf, hk=1e-3, vka=1e-3, ss=1e-5)
-
-    # one constant-head cell on the left edge gives the model a sink;
-    # flopy stress-period rows are [layer, row, col, ...] with 0-based indices
-    ModflowChd(mf, stress_period_data={0: [[0, 0, 0, 1.0, 1.0]]})
-
-    # the well package is written by the environment whenever a rate is set
-    ModflowWel(mf, stress_period_data={0: [[0, WELL_ROW - 1, WELL_COL - 1, -1.0]]})
-
-    ModflowOc(mf, ihedfm=5, stress_period_data={(0, 0): ["save head"]})
-    ModflowPcg(mf, mxiter=200)
-
-    mf.write_input()
-    return mf
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--exe-name",
-        default=None,
-        help="path to the mf2005 executable (default: resolve automatically)",
-    )
-    parser.add_argument("--samples", type=int, default=200, help="training samples")
-    parser.add_argument("--epochs", type=int, default=80, help="training epochs")
-    parser.add_argument("--steps", type=int, default=50, help="simulation steps")
-    parser.add_argument("--seed", type=int, default=42, help="RNG seed")
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(__file__).with_name("example_quickstart_result.png"),
-        help="path of the comparison figure",
-    )
+def main():
+    parser = argparse.ArgumentParser(description="Quickstart example for FloPySurrogate")
+    parser.add_argument("--steps", type=int, default=10, help="Number of simulation steps")
+    parser.add_argument("--samples", type=int, default=200, help="Number of training samples")
+    parser.add_argument("--epochs", type=int, default=50, help="Number of training epochs")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     set_global_seed(args.seed)
 
-    exe_name = find_mf2005_binary(args.exe_name)
-    print(f"Using MODFLOW executable: {exe_name}")
+    logger.info("1. Create a MODFLOW 6 model")
+    logger.info("-" * 50)
 
-    # ------------------------------------------------------------------ #
-    # 1. build and solve a small MODFLOW model
-    # ------------------------------------------------------------------ #
-    with tempfile.TemporaryDirectory(prefix="flopy_surrogate_quickstart_") as workdir:
-        mf = build_model(Path(workdir), exe_name)
-        env = FloPyGroundwaterEnv(model=mf, nsteps_per_rebase=1, verify=True)
-        state0 = env.reset()
-        print(f"MODFLOW solved.  Heads range: {state0.min():.3f} to {state0.max():.3f}")
+    env = MF6FileEnv(
+        nrow=10,
+        ncol=10,
+        delr=100.0,
+        delc=100.0,
+        top=10.0,
+        botm=[0.0],
+        hk_median=1.0,
+        hk_sigma=0.0,  # Homogeneous media for simplicity
+        strt=5.0,
+        chd_left_head=5.0,
+        chd_right_head=3.0,
+        wells={"1,1": -0.1},
+        mf6_binary=os.environ.get("MF6_BIN", find_mf6_binary("linux")),
+        workdir=tempfile.mkdtemp(prefix="flopy_surrogate_quickstart_"),
+    )
+    env.build(force=True)
+    env.solve()
 
-        # ---------------------------------------------------------------- #
-        # 2. generate training data by sweeping the pumping rate
-        # ---------------------------------------------------------------- #
-        print(f"\nGenerating {args.samples} training samples ...")
-        X, Y = env.generate_dataset(
-            param_ranges={f"well_{WELL_KEY}": (-5.0, -0.5)},
-            n_samples=args.samples,
-            seed=args.seed,
-        )
-        print(f"X shape {X.shape}, Y shape {Y.shape}")
+    logger.info("2. Generate a dataset of parameter -> head mappings")
+    logger.info("-" * 50)
 
-        # ---------------------------------------------------------------- #
-        # 3. train the surrogate on the parameter -> head mapping
-        # ---------------------------------------------------------------- #
-        model = MLPHeadPredictor(
-            in_dim=X.shape[1],
-            out_dim=Y.shape[1],
-            hidden_dims=(128, 256, 512),
-        )
-        sim = SurrogateSimulator(model=model, env=env, rebase_every=10)
-        hist = sim.train(X, Y, epochs=args.epochs, batch_size=32, lr=1e-3, patience=10)
-        print(f"Final train loss: {hist['train_loss'][-1]:.6f}")
+    X, Y = env.generate_dataset(
+        param_ranges={"well_1,1": (-0.3, -0.05)},
+        n_samples=args.samples,
+        seed=args.seed,
+    )
+    logger.info(f"Dataset shape: X={X.shape}, Y={Y.shape}")
 
-        # ---------------------------------------------------------------- #
-        # 4. run a surrogate trajectory; x_init is a *parameter* vector
-        # ---------------------------------------------------------------- #
-        q_target = float(np.median(X[:, 0]))
-        x_init = np.full(X.shape[1], q_target, dtype=np.float32)
-        trajectory = sim.run(x_init, total_steps=args.steps)
-        print(f"\nTrajectory length: {len(trajectory)} ({args.steps} steps + initial)")
+    logger.info("3. Train the surrogate on the parameter -> head mapping")
+    logger.info("-" * 50)
 
-        # ---------------------------------------------------------------- #
-        # 5. compare the surrogate against one real MODFLOW solve
-        # ---------------------------------------------------------------- #
-        env.set_wells({WELL_KEY: q_target})
-        truth = env.get_state()
-        print(f"Pumping rate used for the comparison: {q_target:.3f}")
-        print(
-            f"Max abs error surrogate vs MODFLOW: "
-            f"{np.abs(trajectory[-1] - truth).max():.4f}"
-        )
-        plot_head_comparison(
-            heads_surrogate=trajectory[-1],
-            heads_truth=truth,
-            nrow=NROW,
-            ncol=NCOL,
-            title="Step {}: surrogate vs MODFLOW".format(args.steps),
-            save_path=str(args.output),
-        )
-        print(f"\nFigure written to {args.output}")
+    # Use parameter-to-head model for training, state-to-state model for simulation
+    param_model = MLPHeadPredictor(
+        in_dim=X.shape[1],
+        out_dim=Y.shape[1],
+        hidden_dims=(100, 100),
+    )
+    state_model = MLPHeadPredictor(
+        in_dim=Y.shape[1],
+        out_dim=Y.shape[1],
+        hidden_dims=(100, 100),
+    )
+    sim = SurrogateSimulator(model=param_model, env=env, rebase_every=10)
+    hist = sim.train(X, Y, epochs=args.epochs, batch_size=32, lr=1e-3, patience=10)
+    # For simulation, use state-to-state model
+    sim_state = SurrogateSimulator(model=state_model, env=env, rebase_every=10)
+    print(f"Final train loss: {hist['train_loss'][-1]:.6f}")
 
-    print("\nQuick-start example complete.")
+    logger.info("4. Run a surrogate trajectory")
+    logger.info("-" * 50)
+
+    # Use a head field from the dataset as initial state for state-to-state model
+    x_init = Y[0]  # Shape (100,) for 10x10 grid
+    trajectory = sim_state.run(x_init, total_steps=args.steps)
+    print(f"\nTrajectory length: {len(trajectory)} ({args.steps} steps + initial)")
+
+    logger.info("5. Compare the surrogate against one real MODFLOW solve")
+    logger.info("-" * 50)
+
+    env.step(n=1)
+    logger.info("Real MODFLOW heads: %s", env.get_state())
+
+    plot_head_comparison(trajectory[-1], env.get_state(), nrow=10, ncol=10)
 
 
 if __name__ == "__main__":

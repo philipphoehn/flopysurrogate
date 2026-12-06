@@ -317,8 +317,9 @@ class MF6FileEnv:
             lines.append(f"BEGIN period  {sp}\n")
             for key in self.wells:
                 row, col = key.split(",")
+                row_int, col_int = int(row), int(col)
                 q = self._period_rate(key, sp)
-                lines.append(f"  1  {row}  {col}  {q}\n")
+                lines.append(f"  1  {row_int}  {col_int}  {q}\n")
             lines.append(f"END period  {sp}\n\n")
         p.write_text("".join(lines))
 

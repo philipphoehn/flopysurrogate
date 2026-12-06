@@ -21,6 +21,7 @@ from flopy_surrogate import (
 )
 from flopy_surrogate.env.flopy_env import FloPyGroundwaterEnv
 from flopy_surrogate.models.base import BaseSurrogateModel as BS
+from flopy_surrogate.models.mlp import MLPHeadPredictor as concrete_model
 from flopy_surrogate.models.mlp import MLPHeadPredictor as MLP
 from flopy_surrogate.train.trainer import Trainer
 from flopy_surrogate.utils.plotting import plot_head_comparison
@@ -32,12 +33,12 @@ from flopy_surrogate.utils.seeding import set_global_seed
 # ================================================================== #
 class TestBaseSurrogateModel:
     def test_forward_raises(self):
-        b = BS(in_dim=3, out_dim=5)
-        with pytest.raises(NotImplementedError):
-            b(torch.randn(1, 3))
+        # BaseSurrogateModel is ABC, cannot instantiate directly
+        with pytest.raises(TypeError, match="Can't instantiate abstract class"):
+            BS(in_dim=3, out_dim=5)
 
     def test_state_size(self):
-        b = BS(in_dim=7, out_dim=9)
+        b = concrete_model(in_dim=7, out_dim=9)
         assert b.state_size() == (7, 9)
         assert b.in_dim == 7
         assert b.out_dim == 9

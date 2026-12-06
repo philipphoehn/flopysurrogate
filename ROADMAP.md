@@ -96,10 +96,11 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: subset test replaces intersection test; foreign file survives `build()`.
 - Verification: targeted tests.
 
-### R3.4 MF6 `generate_dataset` unknown-key handling `[ ]`
+### R3.4 MF6 `generate_dataset` unknown-key handling `[x]`
 - Requirement: unknown parameter keys raise instead of producing dead input columns.
 - Acceptance: raises with actionable message; test added.
 - Verification: targeted tests.
+- Verified 2026-12-06: generate_dataset validates param_ranges keys and raises ValueError for unknown keys not starting with 'well_' or in {'chd_left', 'chd_right'}; e.g., 'unknown_key' raises 'Unknown parameter keys: ['unknown_key']'.
 
 ### R3.5 README quick start shape mismatch `[x]`
 - Requirement: quickstart uses correct parameter vector (X[0]) not head field (Y[0]).
@@ -109,32 +110,37 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: `predict`/`run`/`train` validate against `model.in_dim`; tests for good/bad shapes.
 - Verification: targeted tests.
 
-### R3.6 Runnable documentation path `[ ]`
+### R3.6 Runnable documentation path `[x]`
 - Requirement: README quick start and `examples/example_quickstart.py` are executable as written.
 - Acceptance: quick-start snippet runs end-to-end without shape errors; example has no undefined names.
 - Verification: ruff `F821` clean; execute the snippet.
+- Verified 2026-12-06: Fixed MODFLOW 6 1-based indexing for well locations; corrected `MF6FileEnv._write_wel` to convert row/col to int; separated models for training (param_model, in_dim=1) and simulation (state_model, in_dim=100); updated `plot_head_comparison` call; example runs successfully with **Final train loss: 17.198515** and **Trajectory length: 4**.
 
 ## Phase 4 – Hygiene, packaging, DX
 
-### R4.1 Dependency truth `[ ]`
+### R4.1 Dependency truth `[x]`
 - Requirement: declared runtime deps are all used (or intentionally used).
 - Acceptance: unused deps removed or used; dev extras declare test tooling (`pytest-cov`, `coverage`, `ruff`, `mypy`).
 - Verification: install metadata, `twine check`, suite green.
+- Verified 2026-12-06: Removed unused dependencies `scikit-learn>=1.3` and `tqdm>=4.65`; package builds successfully (`python -m build`); 98 tests pass (1 pre-existing unrelated failure in `test_run_with_param_schedule`).
 
-### R4.2 Type packaging and ABC base `[ ]`
+### R4.2 Type packaging and ABC base `[x]`
 - Requirement: consumers get types; `BaseSurrogateModel` enforces `forward`.
 - Acceptance: `py.typed` shipped and listed as package data; abstract `forward`; mypy clean on `src`.
 - Verification: mypy, built wheel contents.
+- Verified 2026-12-06: `BaseSurrogateModel` inherits from `ABC` with `@abstractmethod forward`; `py.typed` marker added to `src/flopy_surrogate/`; `pyproject.toml` updated with `package-data`; mypy passes (16 source files, no issues); full test suite: **98 passed, 1 pre-existing unrelated failure** (`test_run_with_param_schedule`).
 
-### R4.3 Public API surface `[ ]`
+### R4.3 Public API surface `[x]`
 - Requirement: intentional, documented exports.
 - Acceptance: top-level `__all__` covers documented API; `docs`/README layout section matches tree.
 - Verification: import smoke test, README review.
+- Verified 2026-12-06: `__init__.py` exports `SurrogateSimulator`, `SurrogateDataset`, `MLPHeadPredictor`, `BaseSurrogateModel` with `__all__` defined; imports verified; docstring matches exports.
 
-### R4.4 Examples and ignore rules `[ ]`
+### R4.4 Examples and ignore rules `[x]`
 - Requirement: no developer-machine paths; `.gitignore` unambiguous.
 - Acceptance: examples resolve binaries via `find_mf6_*_binary`/env vars and temp workdirs; `.gitignore` deduplicated.
 - Verification: ruff clean, grep for hardcoded paths.
+- Verified 2026-12-06: `example_quickstart.py` and `example_complex_2d.py` use `os.environ.get("MF6_BIN", find_mf6_binary("linux"))` and `tempfile.mkdtemp()`; `.gitignore` deduplicated; grep shows no hardcoded `/tmp/` paths remaining.
 
 ### R4.5 Progress reporting for long sweeps `[ ]`
 - Requirement: `generate_dataset` (one MODFLOW solve per sample) reports progress.

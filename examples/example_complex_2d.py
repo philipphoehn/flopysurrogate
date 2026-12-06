@@ -48,8 +48,8 @@ from flopy_surrogate.train.trainer import Trainer
 # ─── paths ───────────────────────────────────────────────────────── #
 PROJECT = Path(__file__).resolve().parent.parent
 
-MF6_BIN = os.environ.get("MF6_BIN", "/tmp/flopyarcade_repo/flopyarcade/simulators/linux/mf6")
-WORKDIR = "/tmp/mf6_100_example"
+MF6_BIN = os.environ.get("MF6_BIN", find_mf6_binary("linux"))
+WORKDIR = tempfile.mkdtemp(prefix="flopy_surrogate_complex2d_")
 OUT = Path(__file__).resolve().parent
 
 

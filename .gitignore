@@ -20,21 +20,21 @@ venv/
 .idea/
 *.swp
 
-# Data / models
-dev/
+# Data / models (anchored)
 /models/
-*.pt
 *.h5
 *.p
 *.npy
+
+# Checkpoint files (unanchored - any location)
+*.pt
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Agent Zero
+# Agent Zero (anchored)
 .a0proj/
 .pytest_cache/
 .coverage
-*.pt
 *.png

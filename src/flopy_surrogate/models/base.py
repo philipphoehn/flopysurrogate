@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
+from abc import ABC, abstractmethod
 
 
-class BaseSurrogateModel(nn.Module):
+class BaseSurrogateModel(nn.Module, ABC):
     """Base class that every surrogate model must subclass.
 
     Parameters
@@ -28,6 +29,7 @@ class BaseSurrogateModel(nn.Module):
         self.in_dim = in_dim
         self.out_dim = out_dim
 
+    @abstractmethod
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Map input state to output state.
 
@@ -41,7 +43,7 @@ class BaseSurrogateModel(nn.Module):
         torch.Tensor
             Batch of predicted states, shape ``(B, out_dim)``.
         """
-        raise NotImplementedError
+        pass
 
     def state_size(self) -> tuple[int, int]:
         """Return (in_dim, out_dim) for serialization / inspection."""
