@@ -502,6 +502,7 @@ class FloPyGroundwaterEnv:
         param_ranges: dict[str, tuple[float, float]],
         n_samples: int = 1000,
         seed: int | None = None,
+        period: int = 0,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Sweep parameter ranges and collect ``(params, heads)`` pairs.
 
@@ -520,6 +521,8 @@ class FloPyGroundwaterEnv:
             Number of random draws; each draw costs one MODFLOW solve.
         seed : int, optional
             RNG seed for reproducibility.
+        period : int, optional
+            Head-record period index to sample.  Default 0 (first period).
 
         Returns
         -------
@@ -551,7 +554,7 @@ class FloPyGroundwaterEnv:
             self._apply_params(params)
             self._write_inputs()
             self._run()
-            Y[i] = self.get_state()
+            Y[i] = self.get_state(period=period)
             logger.debug("sample %d/%d done", i + 1, n_samples)
 
         return X, Y
@@ -583,17 +586,30 @@ class FloPyGroundwaterEnv:
             if wells:
                 wells = {k: uniform_q for k in wells}
             else:
-                # Even without explicit wells, create a default set using existing rates if available
-                if not self._rates:
-                    raise ValueError("No wells configured and no existing rates to derive wells from")
-                wells = {k: uniform_q for k in self._rates.keys()}
+                # Even without explicit wells, create a default set using all active cells
+                if self._rates:
+                    # Convert tuple keys to 'row,col' string format
+                    wells = {f"{k[0] + 1},{k[1] + 1}": uniform_q for k in self._rates.keys()}
+                else:
+                    # No existing rates; use grid dimensions to create default wells
+                    wells = {}
+                    for r in range(self.nrow):
+                        for c in range(self.ncol):
+                            wells[f"{r + 1},{c + 1}"] = uniform_q
 
         if wells:
             # Merge into existing rates instead of clobbering
-            current_rates = dict(self._rates) if self._rates else {}
+            # Use string keys 'row,col' consistently
+            current_rates = {}
+            for k, v in self._rates.items():
+                # Convert tuple keys to 'row,col' string format
+                if isinstance(k, tuple):
+                    current_rates[f"{k[0] + 1},{k[1] + 1}"] = v
+                else:
+                    current_rates[k] = v
             for well_key in wells:
-                r, c = self._parse_key(well_key)
-                current_rates[(r, c)] = [float(wells[well_key])]
+                # Already a 'row,col' string from earlier logic
+                current_rates[well_key] = [float(wells[well_key])]
             self._rates = {
                 self._parse_key(k): self._fit_period(v) for k, v in current_rates.items()
             }

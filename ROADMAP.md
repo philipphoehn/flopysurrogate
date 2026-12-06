@@ -72,7 +72,10 @@ Baseline evidence at start (2026-12-05):
 
 ## Phase 3 – Silent-data correctness bugs
 
-### R3.1 `_apply_params` semantics `[ ]`
+### R3.1 `_apply_params` semantics `[x]`
+- Requirement: no silently dropped parameters; well-schedule clobbering is explicit.
+- Acceptance: uniform `q` applied; unknown keys raise; schedules preserved or documented error; new tests.
+- Verification: `_apply_params` merges into existing rates (never clobbers schedule); raises on unknown keys; uniform q applies regardless of wells; `test_flopy_env.py` added.
 - Requirement: no silently dropped parameters; well-schedule clobbering is explicit.
 - Acceptance: uniform `q` applied; unknown keys raise; schedules preserved or documented error; new tests.
 - Verification: targeted tests + full suite.
