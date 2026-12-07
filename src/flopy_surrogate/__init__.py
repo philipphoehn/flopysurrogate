@@ -25,6 +25,11 @@ from flopy_surrogate.core.dataset import SurrogateDataset
 from flopy_surrogate.core.surrogate import SurrogateSimulator
 from flopy_surrogate.models.base import BaseSurrogateModel
 from flopy_surrogate.models.mlp import MLPHeadPredictor
+from flopy_surrogate.models.spatial import (
+    CNNHeadPredictor,
+    ResidualMLP,
+    UNetHeadPredictor,
+)
 
 __version__ = "0.2.0"
 __all__ = [
@@ -32,4 +37,7 @@ __all__ = [
     "SurrogateDataset",
     "MLPHeadPredictor",
     "BaseSurrogateModel",
+    "ResidualMLP",
+    "CNNHeadPredictor",
+    "UNetHeadPredictor",
 ]
