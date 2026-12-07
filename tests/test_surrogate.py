@@ -60,6 +60,67 @@ class TestTrainer:
 
 
 # ------------------------------------------------------------------ #
+# FNO
+# ------------------------------------------------------------------ #
+class TestFNOHeadPredictor:
+    def test_forward_shape_conv_lift(self):
+        """in_dim == nrow*ncol → Conv2d lifting path."""
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        nrow, ncol, B = 16, 16, 4
+        m = FNOHeadPredictor(in_dim=nrow * ncol, out_dim=nrow * ncol,
+                            nrow=nrow, ncol=ncol, modes=4, layers=2, width=16)
+        x = torch.randn(B, nrow * ncol)
+        y = m(x)
+        assert y.shape == (B, nrow * ncol)
+
+    def test_forward_shape_linear_lift(self):
+        """in_dim != nrow*ncol → Linear lifting path."""
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        nrow, ncol, B, n_extra = 8, 8, 4, 5
+        m = FNOHeadPredictor(in_dim=nrow * ncol + n_extra, out_dim=nrow * ncol,
+                            nrow=nrow, ncol=ncol, modes=4, layers=2, width=16)
+        x = torch.randn(B, nrow * ncol + n_extra)
+        y = m(x)
+        assert y.shape == (B, nrow * ncol)
+
+    def test_is_base(self):
+        from flopy_surrogate.models.base import BaseSurrogateModel
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        m = FNOHeadPredictor(in_dim=64, out_dim=64, nrow=8, ncol=8,
+                            modes=2, layers=1, width=8)
+        assert isinstance(m, BaseSurrogateModel)
+        assert m.state_size() == (64, 64)
+
+    def test_gradient_flow(self):
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        m = FNOHeadPredictor(in_dim=64, out_dim=64, nrow=8, ncol=8,
+                            modes=2, layers=2, width=16)
+        x = torch.randn(2, 64, requires_grad=True)
+        y = m(x)
+        y.sum().backward()
+        assert x.grad is not None
+        for p in m.parameters():
+            if p.requires_grad:
+                assert p.grad is not None
+
+    def test_modes_clamped(self):
+        """modes=8 on 8×8 grid should clamp to 4."""
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        m = FNOHeadPredictor(in_dim=64, out_dim=64, nrow=8, ncol=8,
+                            modes=8, layers=1, width=8)
+        sc = m.spectral_convs[0]
+        assert sc.modes1 == 4
+        assert sc.modes2 == 4
+
+    def test_batch_one(self):
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+        m = FNOHeadPredictor(in_dim=100, out_dim=100, nrow=10, ncol=10,
+                            modes=4, layers=2, width=16)
+        x = torch.randn(1, 100)
+        y = m(x)
+        assert y.shape == (1, 100)
+
+
 # simulator (train + predict, no env / no rebase)
 # ------------------------------------------------------------------ #
 class TestSurrogateSimulator:
