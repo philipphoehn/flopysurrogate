@@ -119,6 +119,15 @@ sim.save("my_surrogate.pt")
 | `UNetHeadPredictor` | Medium grids, multi-scale features | 481K |
 | `FNOHeadPredictor` | Large grids (>64×64), resolution-independent | **200K** |
 
+### Benchmarks
+
+See [BENCHMARKS.md](BENCHMARKS.md) for head-to-head comparison of all architectures across 10×10, 32×32, and 100×100 grids (param count, train time, inference time, L2 error).
+
+```bash
+# Regenerate benchmarks
+python scripts/benchmark_architectures.py --epochs 100 --seed 42
+```
+
 All models implement `BaseSurrogateModel` and accept `(B, in_dim) → (B, out_dim)`.
 
 ### Auto-selection
