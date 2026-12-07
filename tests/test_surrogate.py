@@ -181,3 +181,59 @@ class TestFNOResolutionTransfer:
         )
         params = sum(p.numel() for p in m.parameters())
         assert params < 500_000, f"FNO 100x100 has {params:,} params (expected <500K)"
+
+
+class TestFNOTrainingAccuracy:
+    """R6.2 acceptance: train 16x16, predict 32x32, relative L2 < 0.1."""
+
+    def test_resolution_transfer_accuracy(self):
+        import torch
+        import torch.nn as nn
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+
+        torch.manual_seed(42)
+
+        # Synthetic Darcy-like head field: smooth 2D function
+        def head_field(H, W):
+            y, x = torch.meshgrid(
+                torch.linspace(0, 1, H), torch.linspace(0, 1, W), indexing='ij'
+            )
+            # Smooth analytical head (superposition of sines)
+            return torch.sin(2 * torch.pi * x) * torch.cos(2 * torch.pi * y) * 10.0
+
+        # Train at 16x16
+        H_train, W_train = 16, 16
+        model = FNOHeadPredictor(
+            in_dim=H_train * W_train, out_dim=H_train * W_train,
+            nrow=H_train, ncol=W_train, modes=4, layers=2, width=16,
+        )
+        optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+        target = head_field(H_train, W_train).flatten().unsqueeze(0)  # (1, 256)
+        inp = target.clone()  # identity mapping: head -> head (trivial PDE)
+
+        for _ in range(200):
+            optimizer.zero_grad()
+            pred = model(inp)
+            loss = nn.functional.mse_loss(pred, target)
+            loss.backward()
+            optimizer.step()
+
+        train_err = (pred - target).norm().item() / target.norm().item()
+        assert train_err < 0.1, f"Train L2 too high: {train_err:.4f}"
+
+        # Evaluate at 32x32 (resolution transfer)
+        H_eval, W_eval = 32, 32
+        model_eval = FNOHeadPredictor(
+            in_dim=H_eval * W_eval, out_dim=H_eval * W_eval,
+            nrow=H_eval, ncol=H_eval, modes=4, layers=2, width=16,
+        )
+        model_eval.load_state_dict(model.state_dict(), strict=True)
+
+        target_eval = head_field(H_eval, W_eval).flatten().unsqueeze(0)  # (1, 1024)
+        inp_eval = target_eval.clone()
+
+        with torch.no_grad():
+            pred_eval = model_eval(inp_eval)
+
+        rel_l2 = (pred_eval - target_eval).norm().item() / target_eval.norm().item()
+        assert rel_l2 < 0.1, f"Resolution transfer L2 too high: {rel_l2:.4f}"
