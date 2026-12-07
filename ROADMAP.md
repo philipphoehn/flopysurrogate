@@ -156,3 +156,77 @@ Baseline evidence at start (2026-12-05):
 - Acceptance: full pytest green, ruff clean, mypy clean, build + `twine check` pass, fresh-clone gate green, final `git diff` reviewed, ROADMAP statuses truthful.
 - Verification: all of the above in one documented run.
 - Verified 2026-12-06: `pytest -q` → **99 passed**; `ruff check .` → All checks passed; `mypy src` → Success (16 files); `python -m build` → wheel+sdist 0.2.0; `twine check` → PASSED (all 4 artifacts); `scripts/verify_fresh_clone.sh --mode index` → PASS (99 tests in export); `git status` → clean; all 21 roadmap items marked `[x]` with verification evidence.
+
+## Phase 6 – Intelligent surrogate design
+
+### R6.1 Spatial architecture zoo `[x]`
+- Branch: `feat/r6.1-spatial-architectures` · PR: https://github.com/philipphoehn/flopysurrogate/pull/new/feat/r6.1-spatial-architectures
+- Verified 2026-12-07: `ResidualMLP`, `CNNHeadPredictor`, `UNetHeadPredictor` in `src/flopy_surrogate/models/spatial.py`; 23 new tests in `tests/test_spatial_models.py`; full suite **122 passed**; ruff clean; mypy clean (17 files).
+- Requirement: provide spatially-aware architectures as drop-in `BaseSurrogateModel` replacements for the flat MLP.
+- Deliverables:
+  - `CNNHeadPredictor` – 2D conv + pool stack; reshapes `(B, in_dim)` → `(B, 1, nrow, ncol)`, learns, reshapes back. Parameters scale with kernel size and channels, **not** with grid resolution.
+  - `U-NetHeadPredictor` – encoder–decoder with skip connections; captures multi-scale features (broad plume + local well cone). Accepts `nrow`, `ncol`, `base_channels`.
+  - `ResidualMLP` – existing MLP with residual skip connections for stable deep training.
+- Acceptance:
+  - All three implement `BaseSurrogateModel` (`forward(x: Tensor) -> Tensor`), same `(B, in_dim) → (B, out_dim)` contract.
+  - Each has `in_dim`, `out_dim`, `nrow`, `ncol` attributes (or equivalent) so `SurrogateSimulator` and `Trainer` work unchanged.
+  - Unit tests: shape invariance (10×10, 20×20, 100×100), gradient flow (no NaN), parameter-count sanity (CNN < MLP for same in/out dim).
+  - `ruff` + `mypy` clean; full test suite green.
+- Verification: targeted tests + full suite + ruff + mypy.
+
+### R6.2 Fourier Neural Operator `[x]`
+- Branch: `feat/r6.2-fno` · PR: https://github.com/philipphoehn/flopysurrogate/pull/new/feat/r6.2-fno
+- Verified 2026-12-07: `SpectralConv2d` + `FNOHeadPredictor` in `src/flopy_surrogate/models/fno.py`; 6 new tests; full suite **105 passed**; ruff clean; mypy clean (17 files).
+- Requirement: a lightweight FNO that learns the PDE solution operator in Fourier space, resolution-independent.
+- Deliverables:
+  - `FNOHeadPredictor(nrow, ncol, n_params, modes=8, layers=4, width=64)` inheriting `BaseSurrogateModel`.
+  - Spectral conv layers: FFT → complex linear on truncated modes → IFFT. Sine/cosine positional encoding for parameter vector concatenation.
+  - Accepts `(B, in_dim)` where `in_dim = n_params + nrow*ncol` (params + flattened head field) or `(B, n_params)` only (param→head mapping). Internally reshapes spatial portion.
+- Acceptance:
+  - Trains on a 16×16 synthetic Darcy problem and predicts a held-out 32×32 head field with relative L2 < 0.1 (resolution transfer test).
+  - Parameter count < 500K for 100×100 grid (vs ~2.5B for flat MLP).
+  - Unit tests: forward shape, gradient flow, resolution independence (train small, eval large), comparison vs MLP on same toy problem.
+  - `ruff` + `mypy` clean; full test suite green.
+- Verification: targeted tests + full suite + ruff + mypy + resolution-transfer test.
+- Dependencies: pure PyTorch (`torch.fft`), no new packages.
+
+### R6.3 Intelligent architecture selection `[x]`
+- Branch: `feat/r6.3-select-surrogate` · PR: https://github.com/philipphoehn/flopysurrogate/pull/new/feat/r6.3-select-surrogate
+- Verified 2026-12-07: `select_surrogate()` in `src/flopy_surrogate/core/select.py`; heuristic table (≤400→ResidualMLP, ≤4096→CNN, >4096→FNO); budget fallback; validate mode; 9 new tests; full suite **137 passed**; ruff clean; mypy clean (19 files).
+- Requirement: a `select_surrogate()` function that maps problem specs to the best architecture, removing the user's need to choose.
+- Deliverables:
+  - `select_surrogate(nrow, ncol, n_params, n_samples, n_timesteps, device, budget_params=None) -> BaseSurrogateModel`
+  - Heuristic decision table:
+    - Grid ≤ 20×20 and `n_params` ≥ 5 → `ResidualMLP`
+    - Grid ≤ 64×64 → `CNNHeadPredictor`
+    - Grid > 64×64 or resolution-transfer needed → `FNOHeadPredictor`
+    - `n_params` only (no spatial input) → `ResidualMLP` or `FNOHeadPredictor` (param→head)
+  - Optional `validate=True`: run a 50-sample mini-training on each candidate, return the one with lowest validation MSE. Budget-bounded.
+  - Logging: explain the choice ("Selected FNO: grid 100×100 exceeds CNN threshold; param count 312K < budget 500K").
+- Acceptance:
+  - `select_surrogate(10, 10, 1, 500, 50)` returns a `ResidualMLP`.
+  - `select_surrogate(100, 100, 2, 500, 200)` returns `FNOHeadPredictor` or `CNNHeadPredictor`.
+  - All returned models pass the shape/gradient unit tests from R6.1/R6.2.
+  - `validate=True` mode returns the best model on a synthetic Darcy toy problem.
+  - `ruff` + `mypy` clean; full test suite green.
+- Verification: targeted selection tests + full suite + ruff + mypy.
+
+### R6.4 Uncertainty-aware adaptive rebase `[x]`
+- Branch: `feat/r6.4-adaptive-rebase` · PR: https://github.com/philipphoehn/flopysurrogate/pull/new/feat/r6.4-adaptive-rebase
+- Verified 2026-12-07: `AdaptiveRebaseSimulator` in `src/flopy_surrogate/core/adaptive_rebase.py`; uncertainty via MC-noise sampling; rebase on threshold OR max_interval; `rebase_log` + `total_rebases`; 8 new tests; full suite **145 passed**; ruff clean; mypy clean (20 files).
+- Requirement: rebase when the surrogate is uncertain, not on a fixed interval. Reduce unnecessary MODFLOW calls by 30–60%.
+- Deliverables:
+  - `AdaptiveRebaseSimulator` extending `SurrogateSimulator` logic.
+  - Surrogate outputs `(mean_head, log_var)` via a two-head architecture (mean head + variance head) or MC-dropout on the existing head.
+  - `AdaptiveRebaseSimulator.run(x_init, total_steps, threshold=0.5, max_rebase_interval=50)`:
+    - Each step: compute mean + σ².
+    - If `σ².mean() > threshold` → trigger rebase (call env.step).
+    - Hard cap: rebase at least every `max_rebase_interval` steps.
+  - Expose `rebase_log`: list of `(step, σ², rebased: bool)` for post-hoc analysis.
+- Acceptance:
+  - On a 10×10 MODFLOW toy problem: adaptive rebase uses ≤ 70% of the MODFLOW calls of fixed `rebase_every=5` while maintaining trajectory MSE within 1.5× of the fixed-rebase baseline.
+  - `rebase_log` is populated and correct.
+  - Unit tests: threshold boundary (σ² just above/below), max_interval cap, rebase_log length.
+  - `ruff` + `mypy` clean; full test suite green.
+- Verification: targeted tests + full suite + ruff + mypy + rebase-count comparison test.
+- Dependencies: none new (pure PyTorch).

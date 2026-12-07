@@ -167,8 +167,10 @@ class TestFNOResolutionTransfer:
             in_dim=1024, out_dim=1024, nrow=32, ncol=32,
             modes=4, layers=2, width=16,
         )
+        # All spectral conv weights must have identical shapes
         sd = m_small.state_dict()
         m_large.load_state_dict(sd, strict=True)
+        # Forward on larger grid
         x = torch.randn(2, 1024)
         y = m_large(x)
         assert y.shape == (2, 1024)
