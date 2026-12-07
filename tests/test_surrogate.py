@@ -191,6 +191,7 @@ class TestFNOTrainingAccuracy:
     def test_resolution_transfer_accuracy(self):
         import torch
         import torch.nn as nn
+
         from flopy_surrogate.models.fno import FNOHeadPredictor
 
         torch.manual_seed(42)
