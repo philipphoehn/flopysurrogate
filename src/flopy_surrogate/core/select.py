@@ -70,9 +70,9 @@ def _build_fno(nrow: int, ncol: int, budget: int | None = None) -> BaseSurrogate
     """Build an FNOHeadPredictor, trying reduced configs if budget is tight."""
     grid = nrow * ncol
     configs: list[tuple[int, int, int]] = [
-        (8, 4, 64),
-        (4, 2, 32),
-        (2, 1, 16),
+        (4, 3, 32),
+        (4, 2, 16),
+        (2, 1, 8),
     ]
     if budget is None:
         return FNOHeadPredictor(
