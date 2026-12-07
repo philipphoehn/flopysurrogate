@@ -303,9 +303,12 @@ class UNetHeadPredictor(BaseSurrogateModel):
 
         self.out_channels = max(1, out_dim // (nrow * ncol))
         self.final_conv = nn.Conv2d(dec_ch_in, self.out_channels, 1)
-
-        flat_dim = self.out_channels * final_r * final_c
-        self.head = nn.Linear(flat_dim, out_dim)
+        self.output_pool = nn.AdaptiveAvgPool2d((nrow, ncol))
+        if out_dim != nrow * ncol:
+            flat_dim = self.out_channels * nrow * ncol
+            self.head: nn.Linear | None = nn.Linear(flat_dim, out_dim)
+        else:
+            self.head = None
 
     @staticmethod
     def _surviving_size(
@@ -371,6 +374,8 @@ class UNetHeadPredictor(BaseSurrogateModel):
 
         # --- Output ---
         h = self.final_conv(h)  # (B, out_channels, H, W)
-        h = h.flatten(1)  # (B, out_channels * H * W)
-        h = self.head(h)  # (B, out_dim)
+        h = self.output_pool(h)  # (B, out_channels, nrow, ncol)
+        h = h.flatten(1)  # (B, out_channels * nrow * ncol)
+        if self.head is not None:
+            h = self.head(h)  # (B, out_dim)
         return h
