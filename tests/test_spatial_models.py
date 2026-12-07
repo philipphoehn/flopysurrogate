@@ -213,3 +213,27 @@ class TestSpatialModelIntegration:
 
         assert pred_before.shape == pred_after.shape
         assert np.allclose(pred_before, pred_after, atol=1e-5)
+
+
+class TestSpatialParamCountLargeGrid:
+    """R6.1 acceptance: spatial models must be smaller than MLP at 100x100."""
+
+    def test_cnn_params_less_than_mlp_100x100(self):
+        from flopy_surrogate.models.mlp import MLPHeadPredictor
+        from flopy_surrogate.models.spatial import CNNHeadPredictor
+
+        mlp = MLPHeadPredictor(in_dim=10000, out_dim=10000, hidden_dims=(256, 512, 1024))
+        cnn = CNNHeadPredictor(in_dim=10000, out_dim=10000, nrow=100, ncol=100)
+        mlp_params = sum(p.numel() for p in mlp.parameters())
+        cnn_params = sum(p.numel() for p in cnn.parameters())
+        assert cnn_params < mlp_params, f"CNN {cnn_params:,} >= MLP {mlp_params:,}"
+
+    def test_unet_params_less_than_mlp_100x100(self):
+        from flopy_surrogate.models.mlp import MLPHeadPredictor
+        from flopy_surrogate.models.spatial import UNetHeadPredictor
+
+        mlp = MLPHeadPredictor(in_dim=10000, out_dim=10000, hidden_dims=(256, 512, 1024))
+        unet = UNetHeadPredictor(in_dim=10000, out_dim=10000, nrow=100, ncol=100)
+        mlp_params = sum(p.numel() for p in mlp.parameters())
+        unet_params = sum(p.numel() for p in unet.parameters())
+        assert unet_params < mlp_params, f"UNet {unet_params:,} >= MLP {mlp_params:,}"
