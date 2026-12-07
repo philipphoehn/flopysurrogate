@@ -151,3 +151,33 @@ class TestSurrogateSimulator:
         sim2 = SurrogateSimulator(model=m2, device="cpu")
         sim2.load(p)
         assert sim2.rebase_every == sim.rebase_every
+
+
+class TestFNOResolutionTransfer:
+    """R6.2 acceptance: train at small grid, load weights into large grid."""
+
+    def test_state_dict_loadable_across_resolutions(self):
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+
+        m_small = FNOHeadPredictor(
+            in_dim=256, out_dim=256, nrow=16, ncol=16,
+            modes=4, layers=2, width=16,
+        )
+        m_large = FNOHeadPredictor(
+            in_dim=1024, out_dim=1024, nrow=32, ncol=32,
+            modes=4, layers=2, width=16,
+        )
+        sd = m_small.state_dict()
+        m_large.load_state_dict(sd, strict=True)
+        x = torch.randn(2, 1024)
+        y = m_large(x)
+        assert y.shape == (2, 1024)
+
+    def test_param_count_under_500k_100x100(self):
+        from flopy_surrogate.models.fno import FNOHeadPredictor
+
+        m = FNOHeadPredictor(
+            in_dim=10000, out_dim=10000, nrow=100, ncol=100,
+        )
+        params = sum(p.numel() for p in m.parameters())
+        assert params < 500_000, f"FNO 100x100 has {params:,} params (expected <500K)"

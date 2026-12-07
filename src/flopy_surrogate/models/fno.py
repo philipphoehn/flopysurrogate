@@ -120,9 +120,9 @@ class FNOHeadPredictor(BaseSurrogateModel):
         nrow: int,
         ncol: int,
         n_params: int = 0,
-        modes: int = 8,
-        layers: int = 4,
-        width: int = 64,
+        modes: int = 4,
+        layers: int = 3,
+        width: int = 32,
     ) -> None:
         super().__init__(in_dim, out_dim)
         self.nrow = nrow
@@ -149,8 +149,14 @@ class FNOHeadPredictor(BaseSurrogateModel):
             [nn.Conv2d(width, width, kernel_size=1) for _ in range(layers)]
         )
 
-        # --- Projection head ---
-        self.proj = nn.Linear(width * nrow * ncol, out_dim)
+        # --- Projection head (resolution-independent 1x1 conv) ---
+        out_ch = max(1, out_dim // (nrow * ncol))
+        self.proj = nn.Conv2d(width, out_ch, kernel_size=1)
+        self.proj_linear = (
+            nn.Linear(out_ch * nrow * ncol, out_dim)
+            if out_dim != nrow * ncol
+            else None
+        )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Map input state to output head field.
@@ -180,6 +186,11 @@ class FNOHeadPredictor(BaseSurrogateModel):
             x = x + spec(x) + pw(x)
             x = F.gelu(x)
 
-        # Projection to output dimension
-        x = x.flatten(1)  # (B, width * nrow * ncol)
-        return self.proj(x)  # (B, out_dim)
+        # Projection: 1x1 conv on 2D map (resolution-independent)
+        x = self.proj(x)  # (B, out_ch, nrow, ncol)
+        if self.proj_linear is not None:
+            x = x.flatten(1)  # (B, out_ch * nrow * ncol)
+            x = self.proj_linear(x)  # (B, out_dim)
+        else:
+            x = x.flatten(1)  # (B, out_dim)
+        return x
