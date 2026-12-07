@@ -230,3 +230,52 @@ Baseline evidence at start (2026-12-05):
   - `ruff` + `mypy` clean; full test suite green.
 - Verification: targeted tests + full suite + ruff + mypy + rebase-count comparison test.
 - Dependencies: none new (pure PyTorch).
+
+## Phase 7 – Explanatory notebooks & validation
+
+### R7.0 LSTM time-series surrogate `[x]`
+- Requirement: multi-step prediction via LSTM eliminates rebase for short horizons.
+- Verified 2026-12-07: LSTMSurrogate + TimeSeriesSimulator in `src/flopy_surrogate/models/lstm.py` + `src/flopy_surrogate/core/timeseries.py`; tests in `tests/test_lstm_surrogate.py`.
+
+### R7.1 Develop fully explanatory step-by-step Jupyter notebooks `[ ]`
+- Requirement: create a set of interactive, self-contained Jupyter notebooks under `examples/notebooks/` that walk a reader through every public method and class in the package, explaining each concept **first in plain language** (what it does, why it matters, intuition) and **then technically** (API signature, tensor shapes, mathematical formulation, code walkthrough).
+- Target notebooks (one per major topic):
+  1. `01_quickstart.ipynb` – install, import, build a 10×10 MODFLOW env, generate 200 samples, train a ResidualMLP, run 50-step simulation. Plain-English "what is a surrogate model?" intro.
+  2. `02_architectures.ipynb` – side-by-side comparison of MLP, ResidualMLP, CNN, U-Net, FNO. For each: simple analogy, parameter-count table, forward-pass diagram (matplotlib), train on 16×16, plot head field before/after. Explain *why* spatial inductive bias helps.
+  3. `03_fno_deep_dive.ipynb` – Fourier Neural Operator from scratch: what is the DFT, why truncate modes, how SpectralConv2d works step-by-step with tensor shape annotations, resolution-transfer demo (train 16×16 → eval 32×32), parameter budget analysis.
+  4. `04_select_and_train.ipynb` – `select_surrogate()` heuristics explained with a decision tree diagram; `Trainer` loop with loss curves; checkpoint save/load; `validate=True` mode comparison table.
+  5. `05_ensemble_uncertainty.ipynb` – why single-model confidence is unreliable; ensemble construction; `predict_with_uncertainty` walkthrough; σ-map visualization; calibration plot (reliability diagram).
+  6. `06_adaptive_rebase.ipynb` – fixed vs adaptive rebase: plain-English "when to trust the surrogate"; threshold and max_interval tuning; `rebase_log` analysis plot; MODFLOW-call-count comparison bar chart.
+  7. `07_cli_walkthrough.ipynb` – shell-driven workflow: `flopy-surrogate info` / `train` / `run` / `compare` with actual terminal output captured; explain each flag; reproduce a full train→run cycle from CLI alone.
+- Style rules per notebook:
+  - Every code cell preceded by a markdown cell: **What** (1–2 sentence plain-English) → **Why** (why this step matters) → **How** (technical detail, formulas in LaTeX).
+  - No cell exceeds 25 lines of code; break longer logic into annotated sub-steps.
+  - All cells must execute cleanly in a fresh `pip install flopy-surrogate` environment (no pre-imported state).
+  - Include at least one `matplotlib` figure per notebook (head field, loss curve, σ-map, or comparison plot).
+  - End each notebook with a "Key takeaways" bullet list and a "Next steps" pointer.
+- Acceptance:
+  - 7 notebooks exist under `examples/notebooks/`.
+  - Every notebook has ≥ 3 code cells, ≥ 3 markdown explanation cells, ≥ 1 figure.
+  - Plain-English + technical explanation present for every API call.
+  - `jupyter nbconvert --execute` succeeds on all 7 notebooks (fresh kernel, no errors).
+  - No new package dependencies beyond `matplotlib` and `jupyter` (dev extras).
+  - `ROADMAP.md` and `README.md` updated to reference the notebook series.
+- Verification: `jupyter nbconvert --execute` on all 7; visual inspection of outputs; `ruff check .` clean.
+
+### R7.2 Follow along with and validate all notebooks `[ ]`
+- Requirement: systematically execute every notebook cell-by-cell in a clean environment, verifying that all outputs are correct, figures render, no warnings/errors appear, and the narrative flow is coherent for a new user.
+- Deliverables:
+  - Execute each notebook with `jupyter nbconvert --execute --to notebook --execute-memory=4096` and inspect the output.
+  - Verify every figure is non-empty and visually sensible (no all-zero arrays, no NaN plots).
+  - Confirm plain-English explanations are accurate (no overclaims, correct terminology).
+  - Confirm technical details (tensor shapes, parameter counts, formulas) match the actual source code.
+  - Fix any bugs, broken imports, stale outputs, or confusing explanations found during the follow-along.
+  - Produce a short `examples/notebooks/VALIDATION.md` summarising: notebook name, cells executed, issues found, fixes applied, final status.
+- Acceptance:
+  - All 7 notebooks execute end-to-end with zero errors and zero unhandled warnings.
+  - All figures are non-trivial (verified by pixel-variance > 0 or visual check).
+  - `VALIDATION.md` exists and lists each notebook as ✅ or ❌ with evidence.
+  - Any fixes are committed; full test suite still passes (≥ 173 tests).
+  - `ruff` + `mypy` clean.
+- Verification: `jupyter nbconvert --execute` all notebooks; read `VALIDATION.md`; `pytest -q` green; `ruff check .` clean.
+- Dependencies: R7.1 must be complete before R7.2 begins.

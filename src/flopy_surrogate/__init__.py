@@ -26,8 +26,10 @@ from flopy_surrogate.core.dataset import SurrogateDataset
 from flopy_surrogate.core.ensemble import EnsembleSurrogate
 from flopy_surrogate.core.select import select_surrogate
 from flopy_surrogate.core.surrogate import SurrogateSimulator
+from flopy_surrogate.core.timeseries import TimeSeriesDataset, TimeSeriesSimulator
 from flopy_surrogate.models.base import BaseSurrogateModel
 from flopy_surrogate.models.fno import FNOHeadPredictor, SpectralConv2d
+from flopy_surrogate.models.lstm import LSTMSurrogate
 from flopy_surrogate.models.mlp import MLPHeadPredictor
 from flopy_surrogate.models.spatial import (
     CNNHeadPredictor,
@@ -49,4 +51,7 @@ __all__ = [
     "UNetHeadPredictor",
     "FNOHeadPredictor",
     "SpectralConv2d",
+    "LSTMSurrogate",
+    "TimeSeriesDataset",
+    "TimeSeriesSimulator",
 ]

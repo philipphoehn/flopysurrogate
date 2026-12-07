@@ -1,5 +1,6 @@
 from flopy_surrogate.models.base import BaseSurrogateModel
 from flopy_surrogate.models.fno import FNOHeadPredictor, SpectralConv2d
+from flopy_surrogate.models.lstm import LSTMSurrogate
 from flopy_surrogate.models.mlp import MLPHeadPredictor
 from flopy_surrogate.models.spatial import (
     CNNHeadPredictor,
@@ -15,4 +16,5 @@ __all__ = [
     "UNetHeadPredictor",
     "FNOHeadPredictor",
     "SpectralConv2d",
+    "LSTMSurrogate",
 ]
