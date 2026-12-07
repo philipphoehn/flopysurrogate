@@ -22,8 +22,10 @@ Quick start
 """
 
 from flopy_surrogate.core.dataset import SurrogateDataset
+from flopy_surrogate.core.select import select_surrogate
 from flopy_surrogate.core.surrogate import SurrogateSimulator
 from flopy_surrogate.models.base import BaseSurrogateModel
+from flopy_surrogate.models.fno import FNOHeadPredictor, SpectralConv2d
 from flopy_surrogate.models.mlp import MLPHeadPredictor
 from flopy_surrogate.models.spatial import (
     CNNHeadPredictor,
@@ -35,9 +37,12 @@ __version__ = "0.2.0"
 __all__ = [
     "SurrogateSimulator",
     "SurrogateDataset",
+    "select_surrogate",
     "MLPHeadPredictor",
     "BaseSurrogateModel",
     "ResidualMLP",
     "CNNHeadPredictor",
     "UNetHeadPredictor",
+    "FNOHeadPredictor",
+    "SpectralConv2d",
 ]
