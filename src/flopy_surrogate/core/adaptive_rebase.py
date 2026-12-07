@@ -16,6 +16,11 @@ import torch
 
 from flopy_surrogate.models.base import BaseSurrogateModel
 
+try:
+    from flopy_surrogate.core.ensemble import EnsembleSurrogate
+except ImportError:
+    EnsembleSurrogate = None  # type: ignore[assignment, misc]
+
 logger = logging.getLogger(__name__)
 
 
@@ -96,12 +101,20 @@ class AdaptiveRebaseSimulator:
     # ------------------------------------------------------------------ #
 
     def _estimate_uncertainty(self, x: torch.Tensor) -> float:
-        """Estimate prediction uncertainty via perturbed-input sampling.
+        """Estimate prediction uncertainty.
 
-        Runs the model ``n_samples_for_uncertainty`` times in **eval** mode
-        with small additive noise (``sigma=0.01``) and returns the mean
-        standard deviation across the samples.
+        If the model exposes ``predict_with_uncertainty`` (e.g.
+        :class:`EnsembleSurrogate`), the ensemble variance is used directly.
+        Otherwise, perturbed-input sampling (MC-noise) is applied.
         """
+        # Fast path: ensemble model with native uncertainty
+        if hasattr(self.model, "predict_with_uncertainty"):
+            self.model.eval()
+            with torch.no_grad():
+                _, std = self.model.predict_with_uncertainty(x)  # type: ignore[operator]
+            return float(std.mean().item())
+
+        # Fallback: perturbed-input sampling
         self.model.eval()
         sigma = 0.01
         outputs: list[torch.Tensor] = []
