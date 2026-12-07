@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2f7"/>
+    </linearGradient>
+    <linearGradient id="surr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="env" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="trainer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="traj" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.08"/>
+    </filter>
+    <marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#2563eb"/>
+    </marker>
+    <marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="920" height="540" rx="16" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="460" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">FloPySurrogate &#8211; Architecture</text>
+  <text x="460" y="54" text-anchor="middle" font-size="12" fill="#64748b">Surrogate-accelerated groundwater simulation with periodic MODFLOW rebase</text>
+
+  <!-- SurrogateSimulator container -->
+  <rect x="50" y="70" width="820" height="250" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="72" y="96" font-size="13" font-weight="600" fill="#475569">SurrogateSimulator</text>
+
+  <!-- Surrogate Model -->
+  <rect x="80" y="115" width="210" height="120" rx="10" fill="url(#surr)" filter="url(#shadow)"/>
+  <text x="185" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Surrogate Model</text>
+  <text x="185" y="170" text-anchor="middle" font-size="11" fill="#dbeafe">any torch.nn.Module</text>
+  <text x="185" y="188" text-anchor="middle" font-size="11" fill="#dbeafe">(MLP, CNN, U-Net, ...)</text>
+  <text x="185" y="210" text-anchor="middle" font-size="10" fill="#bfdbfe">fast &#183; approximate</text>
+
+  <!-- FloPyGroundwaterEnv -->
+  <rect x="355" y="115" width="220" height="120" rx="10" fill="url(#env)" filter="url(#shadow)"/>
+  <text x="465" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">FloPyGroundwaterEnv</text>
+  <text x="465" y="170" text-anchor="middle" font-size="11" fill="#d1fae5">wraps a flopy model</text>
+  <text x="465" y="188" text-anchor="middle" font-size="11" fill="#d1fae5">get / set / step / reset</text>
+  <text x="465" y="210" text-anchor="middle" font-size="10" fill="#a7f3d0">accurate &#183; slow</text>
+
+  <!-- Trainer -->
+  <rect x="640" y="115" width="210" height="120" rx="10" fill="url(#trainer)" filter="url(#shadow)"/>
+  <text x="745" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Trainer</text>
+  <text x="745" y="170" text-anchor="middle" font-size="11" fill="#ede9fe">Adam + early stop</text>
+  <text x="745" y="188" text-anchor="middle" font-size="11" fill="#ede9fe">LR scheduler</text>
+  <text x="745" y="210" text-anchor="middle" font-size="10" fill="#ddd6fe">offline learning</text>
+
+  <!-- Arrows to trajectory -->
+  <line x1="185" y1="235" x2="185" y2="340" stroke="#2563eb" stroke-width="2" marker-end="url(#ah-blue)"/>
+  <text x="175" y="290" font-size="10" fill="#2563eb" text-anchor="end">predict</text>
+  <line x1="465" y1="235" x2="465" y2="340" stroke="#059669" stroke-width="2" marker-end="url(#ah-green)"/>
+  <text x="475" y="290" font-size="10" fill="#059669">step / rebase</text>
+
+  <!-- Trajectory bar -->
+  <rect x="50" y="350" width="820" height="100" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="72" y="376" font-size="13" font-weight="600" fill="#92400e">Trajectory</text>
+
+  <!-- Time cells -->
+  <rect x="80" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
+  <text x="115" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#8320;</text>
+  <text x="115" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+
+  <rect x="160" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
+  <text x="195" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#8321;</text>
+  <text x="195" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+
+  <rect x="240" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
+  <text x="275" y="410" text-anchor="middle" font-size="10" fill="#fff">&#8230;</text>
+  <text x="275" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+
+  <rect x="320" y="390" width="70" height="44" rx="6" fill="#10b981" opacity="0.9"/>
+  <text x="355" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;</text>
+  <text x="355" y="426" text-anchor="middle" font-size="9" fill="#d1fae5">MF</text>
+
+  <rect x="400" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
+  <text x="435" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;+1</text>
+  <text x="435" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+
+  <rect x="480" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
+  <text x="515" y="410" text-anchor="middle" font-size="10" fill="#fff">&#8230;</text>
+  <text x="515" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+
+  <rect x="560" y="390" width="70" height="44" rx="6" fill="#10b981" opacity="0.9"/>
+  <text x="595" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;&#185;</text>
+  <text x="595" y="426" text-anchor="middle" font-size="9" fill="#d1fae5">MF</text>
+
+  <!-- Rebase bracket -->
+  <path d="M 330 438 L 330 448 L 370 448 L 370 438" stroke="#059669" stroke-width="1.5" fill="none"/>
+  <text x="350" y="460" text-anchor="middle" font-size="9" fill="#059669">rebase (k steps)</text>
+
+  <!-- k knob indicator -->
+  <rect x="650" y="390" width="200" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="750" y="410" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">k = rebase interval</text>
+  <text x="750" y="426" text-anchor="middle" font-size="10" fill="#b45309">small &#8594; accurate &#183; large &#8594; fast</text>
+
+  <!-- Legend -->
+  <circle cx="80" cy="492" r="6" fill="#3b82f6"/>
+  <text x="92" y="496" font-size="10" fill="#475569">Surrogate step</text>
+  <circle cx="200" cy="492" r="6" fill="#10b981"/>
+  <text x="212" y="496" font-size="10" fill="#475569">MODFLOW rebase</text>
+  <text x="460" y="496" font-size="10" fill="#94a3b8">&#169; FloPySurrogate &#183; docs/architecture.svg</text>
+</svg>
