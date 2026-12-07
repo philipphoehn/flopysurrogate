@@ -1,120 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f8fafc"/>
-      <stop offset="100%" stop-color="#eef2f7"/>
+    <linearGradient id="gSurr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#3b82f6"/>
     </linearGradient>
-    <linearGradient id="surr" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#2563eb"/>
+    <linearGradient id="gEnv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#10b981"/>
     </linearGradient>
-    <linearGradient id="env" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#059669"/>
+    <linearGradient id="gTrain" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#8b5cf6"/>
     </linearGradient>
-    <linearGradient id="trainer" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#7c3aed"/>
-    </linearGradient>
-    <linearGradient id="traj" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#d97706"/>
-    </linearGradient>
-    <filter id="shadow" x="-3%" y="-3%" width="106%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.08"/>
+    <filter id="ds" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-opacity="0.12"/>
     </filter>
-    <marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0L10 5L0 10z" fill="#2563eb"/>
-    </marker>
-    <marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0L10 5L0 10z" fill="#059669"/>
-    </marker>
   </defs>
 
-  <!-- Background -->
-  <rect width="920" height="540" rx="16" fill="url(#bg)"/>
-
   <!-- Title -->
-  <text x="460" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">FloPySurrogate &#8211; Architecture</text>
-  <text x="460" y="54" text-anchor="middle" font-size="12" fill="#64748b">Surrogate-accelerated groundwater simulation with periodic MODFLOW rebase</text>
+  <text x="360" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">FloPySurrogate</text>
+  <text x="360" y="46" text-anchor="middle" font-size="11" fill="#64748b">surrogate-accelerated groundwater sim · periodic MODFLOW rebase</text>
 
-  <!-- SurrogateSimulator container -->
-  <rect x="50" y="70" width="820" height="250" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="72" y="96" font-size="13" font-weight="600" fill="#475569">SurrogateSimulator</text>
+  <!-- === Surrogate Model (neural net pictogram) === -->
+  <g filter="url(#ds)">
+    <rect x="60" y="70" width="180" height="130" rx="14" fill="url(#gSurr)"/>
+  </g>
+  <circle cx="105" cy="105" r="8" fill="#fff" opacity="0.9"/>
+  <circle cx="105" cy="135" r="8" fill="#fff" opacity="0.9"/>
+  <circle cx="105" cy="165" r="8" fill="#fff" opacity="0.9"/>
+  <circle cx="150" cy="120" r="7" fill="#fff" opacity="0.7"/>
+  <circle cx="150" cy="150" r="7" fill="#fff" opacity="0.7"/>
+  <circle cx="195" cy="105" r="8" fill="#fff" opacity="0.9"/>
+  <circle cx="195" cy="135" r="8" fill="#fff" opacity="0.9"/>
+  <circle cx="195" cy="165" r="8" fill="#fff" opacity="0.9"/>
+  <line x1="113" y1="105" x2="143" y2="120" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="113" y1="105" x2="143" y2="150" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="113" y1="135" x2="143" y2="120" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="113" y1="135" x2="143" y2="150" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="113" y1="165" x2="143" y2="120" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="113" y1="165" x2="143" y2="150" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="157" y1="120" x2="187" y2="105" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="157" y1="120" x2="187" y2="135" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="157" y1="150" x2="187" y2="135" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <line x1="157" y1="150" x2="187" y2="165" stroke="#fff" stroke-width="1.2" opacity="0.5"/>
+  <text x="150" y="192" text-anchor="middle" font-size="10" font-weight="600" fill="#eff6ff">Surrogate (fast)</text>
 
-  <!-- Surrogate Model -->
-  <rect x="80" y="115" width="210" height="120" rx="10" fill="url(#surr)" filter="url(#shadow)"/>
-  <text x="185" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Surrogate Model</text>
-  <text x="185" y="170" text-anchor="middle" font-size="11" fill="#dbeafe">any torch.nn.Module</text>
-  <text x="185" y="188" text-anchor="middle" font-size="11" fill="#dbeafe">(MLP, CNN, U-Net, ...)</text>
-  <text x="185" y="210" text-anchor="middle" font-size="10" fill="#bfdbfe">fast &#183; approximate</text>
+  <!-- === FloPyGroundwaterEnv (water layers pictogram) === -->
+  <g filter="url(#ds)">
+    <rect x="270" y="70" width="180" height="130" rx="14" fill="url(#gEnv)"/>
+  </g>
+  <path d="M290 110 Q310 100 330 110 Q350 120 370 110 Q390 100 410 110 L410 130 Q390 140 370 130 Q350 120 330 130 Q310 140 290 130 Z" fill="#fff" opacity="0.7"/>
+  <path d="M290 135 Q310 125 330 135 Q350 145 370 135 Q390 125 410 135 L410 155 Q390 165 370 155 Q350 145 330 155 Q310 165 290 155 Z" fill="#fff" opacity="0.5"/>
+  <path d="M290 160 Q310 150 330 160 Q350 170 370 160 Q390 150 410 160 L410 180 Q390 190 370 180 Q350 170 330 180 Q310 190 290 180 Z" fill="#fff" opacity="0.3"/>
+  <text x="360" y="192" text-anchor="middle" font-size="10" font-weight="600" fill="#ecfdf5">MODFLOW (accurate)</text>
 
-  <!-- FloPyGroundwaterEnv -->
-  <rect x="355" y="115" width="220" height="120" rx="10" fill="url(#env)" filter="url(#shadow)"/>
-  <text x="465" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">FloPyGroundwaterEnv</text>
-  <text x="465" y="170" text-anchor="middle" font-size="11" fill="#d1fae5">wraps a flopy model</text>
-  <text x="465" y="188" text-anchor="middle" font-size="11" fill="#d1fae5">get / set / step / reset</text>
-  <text x="465" y="210" text-anchor="middle" font-size="10" fill="#a7f3d0">accurate &#183; slow</text>
+  <!-- === Trainer (gear + lightning pictogram) === -->
+  <g filter="url(#ds)">
+    <rect x="480" y="70" width="180" height="130" rx="14" fill="url(#gTrain)"/>
+  </g>
+  <circle cx="555" cy="130" r="22" fill="none" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <circle cx="555" cy="130" r="10" fill="none" stroke="#fff" stroke-width="2.5" opacity="0.8"/>
+  <line x1="555" y1="105" x2="555" y2="110" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="555" y1="150" x2="555" y2="155" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="530" y1="130" x2="535" y2="130" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="575" y1="130" x2="580" y2="130" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="537" y1="112" x2="541" y2="116" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="569" y1="144" x2="573" y2="148" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="573" y1="112" x2="569" y2="116" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <line x1="541" y1="144" x2="537" y2="148" stroke="#fff" stroke-width="3" opacity="0.8"/>
+  <path d="M600 115 L592 135 L602 135 L594 155 L612 130 L603 130 Z" fill="#fbbf24" opacity="0.9"/>
+  <text x="570" y="192" text-anchor="middle" font-size="10" font-weight="600" fill="#f5f3ff">Trainer (offline)</text>
 
-  <!-- Trainer -->
-  <rect x="640" y="115" width="210" height="120" rx="10" fill="url(#trainer)" filter="url(#shadow)"/>
-  <text x="745" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Trainer</text>
-  <text x="745" y="170" text-anchor="middle" font-size="11" fill="#ede9fe">Adam + early stop</text>
-  <text x="745" y="188" text-anchor="middle" font-size="11" fill="#ede9fe">LR scheduler</text>
-  <text x="745" y="210" text-anchor="middle" font-size="10" fill="#ddd6fe">offline learning</text>
+  <!-- === Arrows down to timeline === -->
+  <path d="M150 200 C150 225 280 230 360 248" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-dasharray="5 3" opacity="0.7"/>
+  <path d="M360 200 L360 245" fill="none" stroke="#10b981" stroke-width="1.8" opacity="0.7"/>
+  <path d="M570 200 C570 225 440 230 360 248" fill="none" stroke="#8b5cf6" stroke-width="1.8" stroke-dasharray="5 3" opacity="0.7"/>
 
-  <!-- Arrows to trajectory -->
-  <line x1="185" y1="235" x2="185" y2="340" stroke="#2563eb" stroke-width="2" marker-end="url(#ah-blue)"/>
-  <text x="175" y="290" font-size="10" fill="#2563eb" text-anchor="end">predict</text>
-  <line x1="465" y1="235" x2="465" y2="340" stroke="#059669" stroke-width="2" marker-end="url(#ah-green)"/>
-  <text x="475" y="290" font-size="10" fill="#059669">step / rebase</text>
+  <!-- === Timeline / Rebase cycle === -->
+  <rect x="60" y="258" width="600" height="56" rx="10" fill="none" stroke="#e2e8f0" stroke-width="1.2"/>
 
-  <!-- Trajectory bar -->
-  <rect x="50" y="350" width="820" height="100" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="72" y="376" font-size="13" font-weight="600" fill="#92400e">Trajectory</text>
+  <rect x="75" y="270" width="80" height="32" rx="6" fill="#3b82f6" opacity="0.8"/>
+  <rect x="165" y="270" width="80" height="32" rx="6" fill="#3b82f6" opacity="0.8"/>
+  <rect x="325" y="270" width="80" height="32" rx="6" fill="#3b82f6" opacity="0.8"/>
+  <rect x="415" y="270" width="80" height="32" rx="6" fill="#3b82f6" opacity="0.8"/>
+  <rect x="505" y="270" width="80" height="32" rx="6" fill="#3b82f6" opacity="0.8"/>
 
-  <!-- Time cells -->
-  <rect x="80" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
-  <text x="115" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#8320;</text>
-  <text x="115" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+  <rect x="255" y="270" width="60" height="32" rx="6" fill="#10b981" opacity="0.9"/>
+  <rect x="595" y="270" width="50" height="32" rx="6" fill="#10b981" opacity="0.9"/>
 
-  <rect x="160" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
-  <text x="195" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#8321;</text>
-  <text x="195" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+  <text x="115" y="291" text-anchor="middle" font-size="9" fill="#fff">t&#8320;</text>
+  <text x="205" y="291" text-anchor="middle" font-size="9" fill="#fff">&#8230;</text>
+  <text x="285" y="291" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">MF</text>
+  <text x="365" y="291" text-anchor="middle" font-size="9" fill="#fff">t&#7522;+1</text>
+  <text x="455" y="291" text-anchor="middle" font-size="9" fill="#fff">&#8230;</text>
+  <text x="620" y="291" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">MF</text>
 
-  <rect x="240" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
-  <text x="275" y="410" text-anchor="middle" font-size="10" fill="#fff">&#8230;</text>
-  <text x="275" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
+  <path d="M255 308 L255 318 L315 318 L315 308" fill="none" stroke="#10b981" stroke-width="1.5"/>
+  <text x="285" y="330" text-anchor="middle" font-size="9" fill="#059669" font-weight="600">rebase &#215; k</text>
 
-  <rect x="320" y="390" width="70" height="44" rx="6" fill="#10b981" opacity="0.9"/>
-  <text x="355" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;</text>
-  <text x="355" y="426" text-anchor="middle" font-size="9" fill="#d1fae5">MF</text>
+  <!-- === k slider === -->
+  <rect x="480" y="345" width="180" height="36" rx="18" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <circle cx="520" cy="363" r="8" fill="#3b82f6"/>
+  <circle cx="620" cy="363" r="8" fill="#10b981"/>
+  <line x1="528" y1="363" x2="612" y2="363" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+  <text x="570" y="356" text-anchor="middle" font-size="9" fill="#475569">k interval</text>
+  <text x="510" y="385" text-anchor="middle" font-size="8" fill="#64748b">accurate</text>
+  <text x="630" y="385" text-anchor="middle" font-size="8" fill="#64748b">fast</text>
 
-  <rect x="400" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
-  <text x="435" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;+1</text>
-  <text x="435" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
-
-  <rect x="480" y="390" width="70" height="44" rx="6" fill="#3b82f6" opacity="0.85"/>
-  <text x="515" y="410" text-anchor="middle" font-size="10" fill="#fff">&#8230;</text>
-  <text x="515" y="426" text-anchor="middle" font-size="9" fill="#dbeafe">surr</text>
-
-  <rect x="560" y="390" width="70" height="44" rx="6" fill="#10b981" opacity="0.9"/>
-  <text x="595" y="410" text-anchor="middle" font-size="10" fill="#fff">t&#7522;&#185;</text>
-  <text x="595" y="426" text-anchor="middle" font-size="9" fill="#d1fae5">MF</text>
-
-  <!-- Rebase bracket -->
-  <path d="M 330 438 L 330 448 L 370 448 L 370 438" stroke="#059669" stroke-width="1.5" fill="none"/>
-  <text x="350" y="460" text-anchor="middle" font-size="9" fill="#059669">rebase (k steps)</text>
-
-  <!-- k knob indicator -->
-  <rect x="650" y="390" width="200" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-  <text x="750" y="410" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">k = rebase interval</text>
-  <text x="750" y="426" text-anchor="middle" font-size="10" fill="#b45309">small &#8594; accurate &#183; large &#8594; fast</text>
-
-  <!-- Legend -->
-  <circle cx="80" cy="492" r="6" fill="#3b82f6"/>
-  <text x="92" y="496" font-size="10" fill="#475569">Surrogate step</text>
-  <circle cx="200" cy="492" r="6" fill="#10b981"/>
-  <text x="212" y="496" font-size="10" fill="#475569">MODFLOW rebase</text>
-  <text x="460" y="496" font-size="10" fill="#94a3b8">&#169; FloPySurrogate &#183; docs/architecture.svg</text>
+  <!-- === Legend === -->
+  <rect x="75" y="348" width="12" height="12" rx="3" fill="#3b82f6" opacity="0.8"/>
+  <text x="93" y="358" font-size="10" fill="#475569">surrogate step</text>
+  <rect x="75" y="368" width="12" height="12" rx="3" fill="#10b981" opacity="0.9"/>
+  <text x="93" y="378" font-size="10" fill="#475569">MODFLOW rebase</text>
 </svg>
