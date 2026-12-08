@@ -1,0 +1,27 @@
+site_name: FloPySurrogate
+doc_title: FloPySurrogate Documentation
+theme:
+  name: material
+  palette:
+    primary: blue
+  features:
+    - navigation.sections
+    - content.code.copy
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            show_source: false
+nav:
+  - Home: index.md
+  - API Reference: api.md
+  - Tutorials:
+      - Quickstart: tutorials/quickstart.md
+      - Architectures: tutorials/architectures.md
+      - Adaptive Rebase: tutorials/adaptive_rebase.md

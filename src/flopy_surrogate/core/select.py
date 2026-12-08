@@ -13,6 +13,7 @@ import torch.nn as nn
 
 from flopy_surrogate.models.base import BaseSurrogateModel
 from flopy_surrogate.models.fno import FNOHeadPredictor
+from flopy_surrogate.models.fno3d import FNO3DHeadPredictor
 from flopy_surrogate.models.spatial import CNNHeadPredictor, ResidualMLP
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,31 @@ def _build_fno(nrow: int, ncol: int, budget: int | None = None) -> BaseSurrogate
     return None
 
 
+def _build_fno3d(
+    nrow: int, ncol: int, nlayer: int, budget: int | None = None
+) -> BaseSurrogateModel | None:
+    """Build an FNO3DHeadPredictor, trying reduced configs if budget is tight."""
+    grid = nlayer * nrow * ncol
+    configs: list[tuple[int, int, int]] = [
+        (4, 3, 32),
+        (4, 2, 16),
+        (2, 1, 8),
+    ]
+    if budget is None:
+        return FNO3DHeadPredictor(
+            in_dim=grid, out_dim=grid, nlayer=nlayer, nrow=nrow, ncol=ncol,
+            modes=configs[0][0], layers=configs[0][1], width=configs[0][2],
+        )
+    for modes, layers, width in configs:
+        m = FNO3DHeadPredictor(
+            in_dim=grid, out_dim=grid, nlayer=nlayer, nrow=nrow, ncol=ncol,
+            modes=modes, layers=layers, width=width,
+        )
+        if _count_params(m) <= budget:
+            return m
+    return None
+
+
 def _log_selection(
     model: BaseSurrogateModel,
     nrow: int,
@@ -96,12 +122,18 @@ def _log_selection(
     grid: int,
     budget: int | None,
     preferred: str,
+    nlayer: int = 1,
 ) -> None:
     """Log the selection decision in the expected format."""
     name = type(model).__name__
     params = _count_params(model)
     budget_str = f" < budget {budget:,}" if budget is not None else ""
-    if preferred == "fno":
+    if preferred == "fno3d":
+        reason = (
+            f"3D grid ({grid} 2D cells, {nlayer} layers) "
+            f"exceeds CNN threshold {_CNN_THRESHOLD}"
+        )
+    elif preferred == "fno":
         reason = f"grid {nrow}x{ncol} ({grid} cells) exceeds CNN threshold {_CNN_THRESHOLD}"
     elif preferred == "cnn":
         reason = (
@@ -122,6 +154,7 @@ def _validate_select(
     device: str | torch.device | None,
     seed: int,
     budget: int | None,
+    nlayer: int = 1,
 ) -> BaseSurrogateModel:
     """Train each candidate briefly and return the one with lowest validation MSE."""
     torch.manual_seed(seed)
@@ -140,6 +173,8 @@ def _validate_select(
             model = _build_mlp(nrow, ncol, budget)
         elif arch == "cnn":
             model = _build_cnn(nrow, ncol, budget)
+        elif arch == "fno3d":
+            model = _build_fno3d(nrow, ncol, nlayer, budget)
         else:
             model = _build_fno(nrow, ncol, budget)
 
@@ -190,6 +225,8 @@ def select_surrogate(
     budget_params: int | None = None,
     validate: bool = False,
     seed: int = 42,
+    dimension: int = 2,
+    nlayer: int = 1,
 ) -> BaseSurrogateModel:
     """Intelligently select a surrogate architecture for the given grid.
 
@@ -220,6 +257,12 @@ def select_surrogate(
         If True, briefly train each candidate and return the best.
     seed : int
         Random seed for reproducibility (validate mode).
+    dimension : int
+        Spatial dimensionality: 2 (default) or 3 for multi-layer aquifers.
+        When 3 and the 3-D cell count exceeds the CNN threshold,
+        FNO3DHeadPredictor is preferred.
+    nlayer : int
+        Number of vertical aquifer layers (used when dimension=3). Default 1.
 
     Returns
     -------
@@ -234,7 +277,17 @@ def select_surrogate(
     grid = nrow * ncol
 
     # Determine preferred architecture
-    if grid <= _MLP_THRESHOLD:
+    if dimension == 3:
+        total_cells = nlayer * nrow * ncol
+        if total_cells > _CNN_THRESHOLD:
+            preferred = "fno3d"
+        elif grid <= _MLP_THRESHOLD:
+            preferred = "mlp"
+        elif grid <= _CNN_THRESHOLD:
+            preferred = "cnn"
+        else:
+            preferred = "fno"
+    elif grid <= _MLP_THRESHOLD:
         preferred = "mlp"
     elif grid <= _CNN_THRESHOLD:
         preferred = "cnn"
@@ -242,7 +295,9 @@ def select_surrogate(
         preferred = "fno"
 
     # Ordered candidate list: preferred first, then fall back to smaller
-    if preferred == "mlp":
+    if preferred == "fno3d":
+        candidates = ["fno3d", "fno", "cnn"]
+    elif preferred == "mlp":
         candidates = ["mlp"]
     elif preferred == "cnn":
         candidates = ["cnn", "mlp"]
@@ -252,7 +307,8 @@ def select_surrogate(
     # --- Validate mode: brief training comparison ---
     if validate:
         model = _validate_select(
-            nrow, ncol, n_params, grid, candidates, device, seed, budget_params
+            nrow, ncol, n_params, grid, candidates, device, seed, budget_params,
+            nlayer=nlayer,
         )
         if device is not None:
             model = model.to(device)
@@ -264,11 +320,13 @@ def select_surrogate(
             candidate: BaseSurrogateModel | None = _build_mlp(nrow, ncol, budget_params)
         elif arch == "cnn":
             candidate = _build_cnn(nrow, ncol, budget_params)
+        elif arch == "fno3d":
+            candidate = _build_fno3d(nrow, ncol, nlayer, budget_params)
         else:
             candidate = _build_fno(nrow, ncol, budget_params)
 
         if candidate is not None:
-            _log_selection(candidate, nrow, ncol, grid, budget_params, preferred)
+            _log_selection(candidate, nrow, ncol, grid, budget_params, preferred, nlayer=nlayer)
             if device is not None:
                 candidate = candidate.to(device)
             return candidate

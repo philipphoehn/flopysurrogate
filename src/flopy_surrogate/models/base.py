@@ -49,3 +49,20 @@ class BaseSurrogateModel(nn.Module, ABC):
     def state_size(self) -> tuple[int, int]:
         """Return (in_dim, out_dim) for serialization / inspection."""
         return self.in_dim, self.out_dim
+
+    def architecture_config(self) -> dict:
+        """Return a dict of constructor kwargs sufficient to rebuild this model.
+
+        The returned dict can be unpacked into the subclass constructor::
+
+            Model(**model.architecture_config())
+
+        Subclasses must override this to include their specific hyperparameters
+        (e.g. ``hidden_dims``, ``nrow``, ``ncol``, ``modes``, ``width``).
+
+        Returns
+        -------
+        dict
+            Always includes ``in_dim`` and ``out_dim``.
+        """
+        return {"in_dim": self.in_dim, "out_dim": self.out_dim}

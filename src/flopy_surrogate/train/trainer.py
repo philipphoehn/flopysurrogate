@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 import torch
 import torch.nn as nn
@@ -64,6 +65,7 @@ class Trainer:
         batch_size: int = 128,
         save_path: str | Path | None = None,
         seed: int | None = None,
+        use_amp: bool = False,
     ) -> dict[str, list[float]]:
         """Run the training loop.
 
@@ -86,6 +88,20 @@ class Trainer:
         epochs_no_improve = 0
         wrote_checkpoint = False
 
+        # --- AMP setup ---
+        if use_amp:
+            if torch.cuda.is_available():
+                scaler = torch.cuda.amp.GradScaler()
+                autocast_ctx: Any = lambda: torch.cuda.amp.autocast()  # noqa: E731
+            else:
+                scaler = None
+                autocast_ctx = lambda: torch.amp.autocast("cpu", dtype=torch.bfloat16)  # noqa: E731
+            logger.info("AMP enabled (device=%s)", self.device.type)
+        else:
+            scaler = None
+            autocast_ctx = None  # type: ignore[assignment]
+
+
         for epoch in range(epochs):
             self.model.train()
             total_loss = 0.0
@@ -94,10 +110,22 @@ class Trainer:
                 xb = xb.to(self.device)
                 yb = yb.to(self.device)
                 self.optimizer.zero_grad()
-                pred = self.model(xb)
-                loss = self.loss_fn(pred, yb)
-                loss.backward()
-                self.optimizer.step()
+                if use_amp:
+                    with autocast_ctx():
+                        pred = self.model(xb)
+                        loss = self.loss_fn(pred, yb)
+                    if scaler is not None:
+                        scaler.scale(loss).backward()
+                        scaler.step(self.optimizer)
+                        scaler.update()
+                    else:
+                        loss.backward()
+                        self.optimizer.step()
+                else:
+                    pred = self.model(xb)
+                    loss = self.loss_fn(pred, yb)
+                    loss.backward()
+                    self.optimizer.step()
                 total_loss += loss.item()
                 n_batches += 1
             train_loss = total_loss / max(n_batches, 1)

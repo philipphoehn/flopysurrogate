@@ -137,6 +137,7 @@ class SurrogateSimulator:
         x_init: np.ndarray,
         total_steps: int,
         param_schedule: list[np.ndarray] | None = None,
+        periods: list[int] | None = None,
     ) -> list[np.ndarray]:
         """Run the surrogate for *total_steps* time steps with periodic rebasing.
 
@@ -153,6 +154,12 @@ class SurrogateSimulator:
         param_schedule : list[np.ndarray], optional
             Per-step parameter vectors (e.g. time-varying pumping rates).
             If ``None``, the surrogate is applied to the current state only.
+        periods : list[int], optional
+            Stress-period indices to cycle through (for multi-period
+            transient simulation).  When provided, each step calls
+            ``env.step(n=period_idx)`` instead of the default single-step
+            rebase.  If the environment does not support period-aware
+            stepping, a warning is logged and standard behaviour is used.
 
         Returns
         -------
@@ -188,10 +195,28 @@ class SurrogateSimulator:
 
                 # ---- rebase: 1 MODFLOW step to reground ----
                 if self.env is not None and (step + 1) % self.rebase_every == 0:
-                    gt_state = self.env.step(n=1)
-                    state = gt_state
-                    trajectory[-1] = state.copy()
-                    logger.debug("rebase at step %d (1 MODFLOW step)", step + 1)
+                    if periods is not None:
+                        period_idx = periods[step % len(periods)]
+                        try:
+                            gt_state = self.env.step(n=period_idx)
+                            state = gt_state
+                            trajectory[-1] = state.copy()
+                            logger.debug(
+                                "rebase at step %d (period %d)", step + 1, period_idx
+                            )
+                        except (TypeError, AttributeError):
+                            logger.warning(
+                                "env does not support period-aware step; "
+                                "falling back to single-step rebase"
+                            )
+                            gt_state = self.env.step(n=1)
+                            state = gt_state
+                            trajectory[-1] = state.copy()
+                    else:
+                        gt_state = self.env.step(n=1)
+                        state = gt_state
+                        trajectory[-1] = state.copy()
+                        logger.debug("rebase at step %d (1 MODFLOW step)", step + 1)
 
         return trajectory
 

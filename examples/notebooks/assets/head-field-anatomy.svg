@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+<rect width="400" height="200" rx="12" fill="#F8FAFC"/>
+<text x="200" y="18" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1E293B">Head Field Anatomy</text>
+<rect x="40" y="50" width="320" height="12" rx="2" fill="#E2E8F0"/>
+<text x="55" y="60" font-family="system-ui" font-size="8" fill="#64748B">ground surface</text>
+<rect x="40" y="62" width="320" height="50" rx="2" fill="#FCD34D"/>
+<text x="55" y="90" font-family="system-ui" font-size="8" fill="#1E293B">aquifer (sand)</text>
+<rect x="40" y="112" width="320" height="30" rx="2" fill="#92400E"/>
+<text x="55" y="130" font-family="system-ui" font-size="8" fill="white">bedrock</text>
+<path d="M40,68 Q120,58 200,68 Q280,78 360,68" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+<text x="290" y="58" font-family="system-ui" font-size="9" font-weight="600" fill="#2563EB">water table (head)</text>
+<line x1="200" y1="55" x2="200" y2="140" stroke="#1E293B" stroke-width="2.5"/>
+<rect x="195" y="50" width="10" height="8" rx="2" fill="#1E293B"/>
+<text x="200" y="45" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="600" fill="#1E293B">Pumping well</text>
+<path d="M160,72 Q180,80 200,72 Q220,64 240,72" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="245" y="80" font-family="system-ui" font-size="8" fill="#2563EB">cone of depression</text>
+<line x1="70" y1="30" x2="70" y2="48" stroke="#10B981" stroke-width="2"/>
+<polygon points="66,48 70,55 74,48" fill="#10B981"/>
+<line x1="85" y1="35" x2="85" y2="48" stroke="#10B981" stroke-width="2"/>
+<polygon points="81,48 85,55 89,48" fill="#10B981"/>
+<line x1="100" y1="30" x2="100" y2="48" stroke="#10B981" stroke-width="2"/>
+<polygon points="96,48 100,55 104,48" fill="#10B981"/>
+<text x="85" y="25" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="500" fill="#10B981">Recharge</text>
+<line x1="330" y1="80" x2="345" y2="80" stroke="#2563EB" stroke-width="2"/>
+<polygon points="345,76 352,80 345,84" fill="#2563EB"/>
+<line x1="340" y1="95" x2="355" y2="95" stroke="#2563EB" stroke-width="2"/>
+<polygon points="355,91 362,95 355,99" fill="#2563EB"/>
+<text x="345" y="112" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="500" fill="#2563EB">Discharge</text>
+<rect x="310" y="150" width="12" height="40" rx="2" fill="#2563EB"/>
+<rect x="312" y="152" width="4" height="8" fill="white"/>
+<rect x="312" y="163" width="4" height="8" fill="white"/>
+<rect x="312" y="174" width="4" height="8" fill="white"/>
+<text x="316" y="200" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748B">Head (m)</text>
+<text x="200" y="170" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">Water flows from high head to low head (Darcy&#8217;s law)</text>
+</svg>

@@ -69,6 +69,19 @@ class ResidualMLP(BaseSurrogateModel):
         blocks.append(nn.Linear(prev, out_dim))
         self.net = nn.Sequential(*blocks)
 
+    def architecture_config(self) -> dict:
+        cfg = super().architecture_config()
+        dims: list[int] = []
+        for layer in self.net.children():
+            if isinstance(layer, nn.Linear):
+                dims.append(layer.out_features)
+            elif isinstance(layer, _ResidualBlock):
+                dims.append(layer.fc1.out_features)
+        if dims and dims[-1] == self.out_dim:
+            dims = dims[:-1]
+        cfg["hidden_dims"] = tuple(dims)
+        return cfg
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Compute the residual MLP output.
 
@@ -180,6 +193,12 @@ class CNNHeadPredictor(BaseSurrogateModel):
         # Adaptive pool to (1,1) then linear head
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
         self.head = nn.Linear(channels, out_dim)
+
+    def architecture_config(self) -> dict:
+        cfg = super().architecture_config()
+        cfg["nrow"] = self.nrow
+        cfg["ncol"] = self.ncol
+        return cfg
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Compute the CNN prediction.
@@ -323,6 +342,12 @@ class UNetHeadPredictor(BaseSurrogateModel):
             r = r * 2
             c = c * 2
         return r, c
+
+    def architecture_config(self) -> dict:
+        cfg = super().architecture_config()
+        cfg["nrow"] = self.nrow
+        cfg["ncol"] = self.ncol
+        return cfg
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Compute the U-Net prediction.

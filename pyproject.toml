@@ -28,6 +28,12 @@ dev = [
     "mypy>=1.5",
     "pytest-cov>=7.0",
 ]
+docs = [
+    "mkdocs>=1.5",
+    "mkdocs-material>=9.0",
+    "mkdocstrings[python]>=0.21",
+    "pymdown-extensions>=1.0",
+]
 
 [project.scripts]
 flopy-surrogate = "flopy_surrogate.cli:main"
@@ -51,7 +57,7 @@ select = ["E", "F", "I", "W"]
 
 [tool.ruff.lint.per-file-ignores]
 # notebook setup cells import for interactive use; cells are linted in isolation
-"*.ipynb" = ["F401", "F811", "I001", "E402", "E702", "E501"]
+"*.ipynb" = ["F401", "F811", "F821", "I001", "E402", "E702", "E501", "F541"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flopy_surrogate.__version__"}

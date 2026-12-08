@@ -238,6 +238,14 @@ Any `nn.Module` subclass works as long as it maps
 
 ## License
 
+This project is licensed under the GPL-3.0.
+
+**Rationale:** The project interfaces with MODFLOW (GPL-3.0) and flopy (GPL-3.0).
+Using a copyleft license ensures that derivative works in the hydrological
+modelling ecosystem remain open-source. If you need a permissive license
+(MIT/Apache-2.0) for commercial integration, please open an issue to discuss
+a dual-licensing arrangement.
+
 GNU GPL v3 or later — see [LICENSE](LICENSE). © Philipp Hoehn
 
 SPDX: `GPL-3.0-or-later`

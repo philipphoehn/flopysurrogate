@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="400" height="140">
+<rect width="400" height="140" rx="12" fill="#F8FAFC"/>
+<text x="200" y="18" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1E293B">Architecture Zoo</text>
+<rect x="15" y="35" width="60" height="70" rx="6" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+<rect x="25" y="48" width="40" height="10" rx="2" fill="#2563EB" opacity="0.5"/>
+<rect x="25" y="63" width="40" height="10" rx="2" fill="#2563EB" opacity="0.7"/>
+<rect x="25" y="78" width="40" height="10" rx="2" fill="#2563EB"/>
+<text x="45" y="120" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="500" fill="#2563EB">MLP</text>
+<rect x="90" y="35" width="60" height="70" rx="6" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+<rect x="100" y="48" width="40" height="10" rx="2" fill="#2563EB" opacity="0.5"/>
+<rect x="100" y="63" width="40" height="10" rx="2" fill="#2563EB" opacity="0.7"/>
+<rect x="100" y="78" width="40" height="10" rx="2" fill="#2563EB"/>
+<path d="M100,53 Q82,63 100,83" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+<polygon points="96,83 100,87 104,83" fill="#F59E0B"/>
+<text x="120" y="120" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="500" fill="#2563EB">ResMLP</text>
+<rect x="165" y="35" width="60" height="70" rx="6" fill="white" stroke="#10B981" stroke-width="1.5"/>
+<line x1="175" y1="45" x2="175" y2="95" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="190" y1="45" x2="190" y2="95" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="205" y1="45" x2="205" y2="95" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="220" y1="45" x2="220" y2="95" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="170" y1="55" x2="220" y2="55" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="170" y1="70" x2="220" y2="70" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<line x1="170" y1="85" x2="220" y2="85" stroke="#10B981" stroke-width="0.7" opacity="0.5"/>
+<rect x="182" y="55" width="16" height="15" rx="2" fill="#F59E0B" opacity="0.5"/>
+<text x="195" y="120" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="500" fill="#10B981">CNN</text>
+<rect x="240" y="35" width="60" height="70" rx="6" fill="white" stroke="#10B981" stroke-width="1.5"/>
+<path d="M258,45 L258,80 L270,90 L282,80 L282,45" fill="none" stroke="#10B981" stroke-width="2"/>
+<circle cx="270" cy="93" r="3" fill="#10B981"/>
+<line x1="258" y1="45" x2="282" y2="45" stroke="#10B981" stroke-width="1" opacity="0.5"/>
+<text x="270" y="120" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="500" fill="#10B981">U-Net</text>
+<rect x="315" y="35" width="60" height="70" rx="6" fill="white" stroke="#F59E0B" stroke-width="1.5"/>
+<line x1="325" y1="45" x2="325" y2="95" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<line x1="340" y1="45" x2="340" y2="95" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<line x1="355" y1="45" x2="355" y2="95" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<line x1="320" y1="55" x2="370" y2="55" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<line x1="320" y1="70" x2="370" y2="70" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<line x1="320" y1="85" x2="370" y2="85" stroke="#F59E0B" stroke-width="0.7" opacity="0.5"/>
+<circle cx="345" cy="70" r="12" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+<circle cx="340" cy="65" r="2" fill="#F59E0B"/><circle cx="350" cy="72" r="2" fill="#F59E0B"/>
+<text x="345" y="120" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="500" fill="#F59E0B">FNO</text>
+</svg>

@@ -198,6 +198,17 @@ class FNO3DHeadPredictor(BaseSurrogateModel):
             else None
         )
 
+    def architecture_config(self) -> dict:
+        cfg = super().architecture_config()
+        cfg["nlayer"] = self.nlayer
+        cfg["nrow"] = self.nrow
+        cfg["ncol"] = self.ncol
+        cfg["n_params"] = self.n_params
+        cfg["modes"] = self.modes
+        cfg["layers"] = self.layers
+        cfg["width"] = self.width
+        return cfg
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Map input state to output head field.
 

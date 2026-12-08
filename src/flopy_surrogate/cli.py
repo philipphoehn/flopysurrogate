@@ -20,8 +20,102 @@ from typing import Any
 import torch
 
 from flopy_surrogate import __version__
+from flopy_surrogate.models.fno import FNOHeadPredictor
+from flopy_surrogate.models.fno3d import FNO3DHeadPredictor
+from flopy_surrogate.models.mlp import MLPHeadPredictor
+from flopy_surrogate.models.spatial import CNNHeadPredictor, ResidualMLP, UNetHeadPredictor
 
 logger = logging.getLogger(__name__)
+
+# ------------------------------------------------------------------ #
+# helpers
+# ------------------------------------------------------------------ #
+
+
+def _safe_torch_load(path: str | Path, **kwargs: Any) -> Any:
+    """Load a torch file with safe defaults.
+
+    Prefers ``weights_only=True`` (PyTorch >= 2.6) to prevent arbitrary code
+    execution from untrusted checkpoints. Falls back to ``weights_only=False``
+    with a warning for older PyTorch or files that contain non-tensor objects.
+    """
+    path = str(path)
+    try:
+        return torch.load(path, map_location="cpu", weights_only=True, **kwargs)
+    except (TypeError, Exception) as exc:
+        # weights_only not supported or file contains non-tensor data
+        logger.warning(
+            "Could not load %s with weights_only=True (%s); "
+            "falling back to unsafe mode. Only load files you trust.",
+            path,
+            exc,
+        )
+        return torch.load(path, map_location="cpu", weights_only=False, **kwargs)
+
+
+_ARCH_REGISTRY: dict[str, str] = {
+    "mlp": "MLPHeadPredictor",
+    "residual": "ResidualMLP",
+    "cnn": "CNNHeadPredictor",
+    "unet": "UNetHeadPredictor",
+    "fno": "FNOHeadPredictor",
+}
+
+# Reverse map for checkpoint loading
+_CLASS_TO_KEY: dict[str, str] = {v: k for k, v in _ARCH_REGISTRY.items()}
+
+
+def _build_model(
+    arch_key: str,
+    in_dim: int,
+    out_dim: int,
+    nrow: int,
+    ncol: int,
+    hidden_dims: tuple[int, ...] | None = None,
+    n_params: int = 2,
+) -> Any:
+    """Instantiate a surrogate model by architecture key.
+
+    Single source of truth for model construction – used by both
+    ``train`` and ``run`` subcommands to avoid duplicated dispatch logic.
+    """
+    spatial_kwargs: dict[str, Any] = {"nrow": nrow, "ncol": ncol}
+
+    if arch_key == "mlp":
+        from flopy_surrogate import MLPHeadPredictor
+
+        return MLPHeadPredictor(
+            in_dim=in_dim,
+            out_dim=out_dim,
+            hidden_dims=hidden_dims or (256, 512),
+        )
+    if arch_key == "residual":
+        from flopy_surrogate import ResidualMLP
+
+        return ResidualMLP(
+            in_dim=in_dim,
+            out_dim=out_dim,
+            hidden_dims=hidden_dims or (256, 256, 256),
+        )
+    if arch_key == "cnn":
+        from flopy_surrogate import CNNHeadPredictor
+
+        return CNNHeadPredictor(in_dim=in_dim, out_dim=out_dim, **spatial_kwargs)
+    if arch_key == "unet":
+        from flopy_surrogate import UNetHeadPredictor
+
+        return UNetHeadPredictor(in_dim=in_dim, out_dim=out_dim, **spatial_kwargs)
+    if arch_key == "fno":
+        from flopy_surrogate import FNOHeadPredictor
+
+        return FNOHeadPredictor(in_dim=in_dim, out_dim=out_dim, **spatial_kwargs)
+    if arch_key == "auto":
+        from flopy_surrogate import select_surrogate
+
+        return select_surrogate(nrow=nrow, ncol=ncol, n_params=n_params)
+
+    raise ValueError(f"Unknown architecture key: {arch_key!r}")
+
 
 # ------------------------------------------------------------------ #
 # subcommand handlers
@@ -35,14 +129,7 @@ def _cmd_info(args: argparse.Namespace) -> int:
         "python": sys.version.split()[0],
         "torch": torch.__version__,
         "cuda_available": torch.cuda.is_available(),
-        "architectures": [
-            "MLPHeadPredictor",
-            "ResidualMLP",
-            "CNNHeadPredictor",
-            "UNetHeadPredictor",
-            "FNOHeadPredictor",
-            "EnsembleSurrogate",
-        ],
+        "architectures": list(_ARCH_REGISTRY.values()) + ["EnsembleSurrogate"],
         "simulators": [
             "SurrogateSimulator (fixed-interval rebase)",
             "AdaptiveRebaseSimulator (uncertainty-triggered rebase)",
@@ -70,32 +157,15 @@ def _cmd_train(args: argparse.Namespace) -> int:
     # For rebase-based simulation, in_dim must equal out_dim (output feeds back as input)
     in_dim = out_dim
 
-    # Select architecture
-    arch = args.arch.lower()
-    model_kwargs: dict = {"nrow": nrow, "ncol": ncol}
-
-    model: Any
-    if arch == "mlp":
-        from flopy_surrogate import MLPHeadPredictor
-        model = MLPHeadPredictor(in_dim=in_dim, out_dim=out_dim, hidden_dims=(256, 512))
-    elif arch == "residual":
-        from flopy_surrogate import ResidualMLP
-        model = ResidualMLP(in_dim=in_dim, out_dim=out_dim, hidden_dims=(256, 256, 256))
-    elif arch == "cnn":
-        from flopy_surrogate import CNNHeadPredictor
-        model = CNNHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
-    elif arch == "unet":
-        from flopy_surrogate import UNetHeadPredictor
-        model = UNetHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
-    elif arch == "fno":
-        from flopy_surrogate import FNOHeadPredictor
-        model = FNOHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
-    elif arch == "auto":
-        from flopy_surrogate import select_surrogate
-        model = select_surrogate(nrow=nrow, ncol=ncol, n_params=args.n_params or 2)
-    else:
-        print(f"Unknown architecture: {arch}", file=sys.stderr)
-        return 1
+    arch_key = args.arch.lower()
+    model = _build_model(
+        arch_key=arch_key,
+        in_dim=in_dim,
+        out_dim=out_dim,
+        nrow=nrow,
+        ncol=ncol,
+        n_params=args.n_params or 2,
+    )
 
     n_params = sum(p.numel() for p in model.parameters())
     print(f"Architecture: {type(model).__name__} ({n_params:,} params)")
@@ -104,7 +174,7 @@ def _cmd_train(args: argparse.Namespace) -> int:
     # Generate synthetic dataset (or load from file)
     if args.data:
         print(f"Loading data from {args.data}")
-        data = torch.load(args.data, map_location="cpu")
+        data = _safe_torch_load(args.data)
         X, Y = data["params"], data["heads"]
     else:
         print(f"Generating synthetic dataset ({args.n_samples} samples)...")
@@ -120,8 +190,10 @@ def _cmd_train(args: argparse.Namespace) -> int:
         def __init__(self, x, y):
             self.x = x
             self.y = y
+
         def __len__(self):
             return len(self.x)
+
         def __getitem__(self, idx):
             return self.x[idx], self.y[idx]
 
@@ -132,73 +204,65 @@ def _cmd_train(args: argparse.Namespace) -> int:
     # Save
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    # Determine hidden_dims for checkpoint (must match what was used to build)
-    hd_save = None
-    if hasattr(model, "net"):
-        # MLP/ResidualMLP: extract from the Sequential layers
-        layers = list(model.net.children())
-        linear_dims = [layer.in_features for layer in layers if isinstance(layer, torch.nn.Linear)]
-        if len(linear_dims) > 2:
-            hd_save = tuple(linear_dims[1:])
-    torch.save({
-        "model_state": model.state_dict(),
-        "arch": type(model).__name__,
-        "in_dim": in_dim,
-        "out_dim": out_dim,
-        "nrow": nrow,
-        "ncol": ncol,
-        "hidden_dims": hd_save,
-        "version": __version__,
-    }, out_path)
+
+    arch_config = model.architecture_config()
+
+    torch.save(
+        {
+            "model_state": model.state_dict(),
+            "arch": type(model).__name__,
+            "in_dim": in_dim,
+            "out_dim": out_dim,
+            "nrow": nrow,
+            "ncol": ncol,
+            "arch_config": arch_config,
+            "version": __version__,
+            "schema_version": 2,
+        },
+        out_path,
+    )
     print(f"Model saved to {out_path}")
     return 0
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
     """Load a trained model and run a simulation."""
-    ckpt = torch.load(args.model, map_location="cpu", weights_only=False)
+    ckpt = _safe_torch_load(args.model)
     arch_name = ckpt.get("arch", "MLPHeadPredictor")
     in_dim = ckpt["in_dim"]
     out_dim = ckpt["out_dim"]
     nrow = ckpt["nrow"]
     ncol = ckpt["ncol"]
 
-    # Rebuild model
-    model_kwargs = {"nrow": nrow, "ncol": ncol}
-    arch_map = {
-        "MLPHeadPredictor": "mlp",
-        "ResidualMLP": "residual",
-        "CNNHeadPredictor": "cnn",
-        "UNetHeadPredictor": "unet",
-        "FNOHeadPredictor": "fno",
-    }
-    arch_key = arch_map.get(arch_name, "mlp")
-
-    saved_hd = ckpt.get("hidden_dims")
-    hd = tuple(saved_hd) if saved_hd else None
-
-    model: Any
-    if arch_key == "mlp":
-        from flopy_surrogate import MLPHeadPredictor
-        if hd:
-            model = MLPHeadPredictor(in_dim=in_dim, out_dim=out_dim, hidden_dims=hd)
-        else:
-            model = MLPHeadPredictor(in_dim=in_dim, out_dim=out_dim)
-    elif arch_key == "residual":
-        from flopy_surrogate import ResidualMLP
-        if hd:
-            model = ResidualMLP(in_dim=in_dim, out_dim=out_dim, hidden_dims=hd)
-        else:
-            model = ResidualMLP(in_dim=in_dim, out_dim=out_dim, hidden_dims=(256, 256, 256))
-    elif arch_key == "cnn":
-        from flopy_surrogate import CNNHeadPredictor
-        model = CNNHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
-    elif arch_key == "unet":
-        from flopy_surrogate import UNetHeadPredictor
-        model = UNetHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
+    # Prefer arch_config (schema v2) for lossless reconstruction;
+    # fall back to legacy _build_model for schema v1 checkpoints.
+    arch_config = ckpt.get("arch_config")
+    if arch_config:
+        # Map class name to class object
+        _CLASS_MAP = {
+            "MLPHeadPredictor": MLPHeadPredictor,
+            "ResidualMLP": ResidualMLP,
+            "CNNHeadPredictor": CNNHeadPredictor,
+            "UNetHeadPredictor": UNetHeadPredictor,
+            "FNOHeadPredictor": FNOHeadPredictor,
+            "FNO3DHeadPredictor": FNO3DHeadPredictor,
+        }
+        cls = _CLASS_MAP.get(arch_name)
+        if cls is None:
+            raise ValueError(f"Unknown architecture '{arch_name}' in checkpoint")
+        model = cls(**arch_config)
     else:
-        from flopy_surrogate import FNOHeadPredictor
-        model = FNOHeadPredictor(in_dim=in_dim, out_dim=out_dim, **model_kwargs)
+        arch_key = _CLASS_TO_KEY.get(arch_name, "mlp")
+        saved_hd = ckpt.get("hidden_dims")
+        hd = tuple(saved_hd) if saved_hd else None
+        model = _build_model(
+            arch_key=arch_key,
+            in_dim=in_dim,
+            out_dim=out_dim,
+            nrow=nrow,
+            ncol=ncol,
+            hidden_dims=hd,
+        )
 
     model.load_state_dict(ckpt["model_state"])
     model.eval()
@@ -219,15 +283,20 @@ def _cmd_run(args: argparse.Namespace) -> int:
     sim: Any
     if args.rebase == "adaptive":
         from flopy_surrogate import AdaptiveRebaseSimulator
+
         sim = AdaptiveRebaseSimulator(
-            model=model, env=env,
+            model=model,
+            env=env,
             threshold=args.threshold,
             max_rebase_interval=args.max_interval,
         )
     else:
         from flopy_surrogate import SurrogateSimulator
+
         sim = SurrogateSimulator(
-            model=model, env=env, rebase_every=args.rebase_every,
+            model=model,
+            env=env,
+            rebase_every=args.rebase_every,
         )
 
     print(f"Running {args.steps} steps (rebase={args.rebase})...")
@@ -246,7 +315,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 def _cmd_compare(args: argparse.Namespace) -> int:
     """Compare surrogate trajectory vs MODFLOW (or demo)."""
-    ckpt = torch.load(args.model, map_location="cpu", weights_only=False)
+    ckpt = _safe_torch_load(args.model)
     nrow = ckpt["nrow"]
     ncol = ckpt["ncol"]
     out_dim = ckpt["out_dim"]
@@ -261,6 +330,7 @@ def _cmd_compare(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------------ #
 # argument parser
 # ------------------------------------------------------------------ #
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -278,9 +348,12 @@ def build_parser() -> argparse.ArgumentParser:
     # train
     p_train = sub.add_parser("train", help="Generate dataset and train a surrogate model")
     p_train.add_argument("--grid", default="10x10", help="Grid size (e.g. 10x10 or 100)")
-    p_train.add_argument("--arch", default="auto",
-                         choices=["mlp", "residual", "cnn", "unet", "fno", "auto"],
-                         help="Surrogate architecture")
+    p_train.add_argument(
+        "--arch",
+        default="auto",
+        choices=["mlp", "residual", "cnn", "unet", "fno", "auto"],
+        help="Surrogate architecture",
+    )
     p_train.add_argument("--n-params", type=int, default=2, help="Number of input parameters")
     p_train.add_argument("--n-samples", type=int, default=100, help="Training samples")
     p_train.add_argument("--epochs", type=int, default=50, help="Training epochs")
@@ -294,9 +367,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="Load model and run simulation")
     p_run.add_argument("--model", required=True, help="Checkpoint file")
     p_run.add_argument("--steps", type=int, default=100, help="Number of time steps")
-    p_run.add_argument("--rebase", default="adaptive",
-                       choices=["adaptive", "fixed"],
-                       help="Rebase strategy")
+    p_run.add_argument(
+        "--rebase",
+        default="adaptive",
+        choices=["adaptive", "fixed"],
+        help="Rebase strategy",
+    )
     p_run.add_argument("--threshold", type=float, default=0.5, help="Adaptive rebase threshold")
     p_run.add_argument("--max-interval", type=int, default=50, help="Max rebase interval")
     p_run.add_argument("--rebase-every", type=int, default=10, help="Fixed rebase interval")

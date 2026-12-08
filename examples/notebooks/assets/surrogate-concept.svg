@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" width="400" height="220">
+<rect width="400" height="220" rx="12" fill="#F8FAFC"/>
+<rect x="20" y="20" width="130" height="100" rx="10" fill="white" stroke="#64748B" stroke-width="1.5"/>
+<circle cx="85" cy="50" r="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+<circle cx="85" cy="50" r="5" fill="#1E293B"/>
+<rect x="81" y="30" width="8" height="8" rx="2" fill="#1E293B"/>
+<rect x="81" y="62" width="8" height="8" rx="2" fill="#1E293B"/>
+<rect x="65" y="46" width="8" height="8" rx="2" fill="#1E293B"/>
+<rect x="97" y="46" width="8" height="8" rx="2" fill="#1E293B"/>
+<text x="85" y="92" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#1E293B">MODFLOW</text>
+<text x="85" y="108" text-anchor="middle" font-family="system-ui" font-size="11" fill="#64748B">5.5 h</text>
+<line x1="165" y1="65" x2="228" y2="65" stroke="#2563EB" stroke-width="2.5"/>
+<polygon points="228,60 238,65 228,70" fill="#2563EB"/>
+<text x="198" y="55" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="#2563EB">2,000&#215;</text>
+<rect x="250" y="20" width="130" height="100" rx="10" fill="white" stroke="#64748B" stroke-width="1.5"/>
+<polygon points="315,33 303,58 316,58 306,83 333,50 318,50 328,33" fill="#F59E0B"/>
+<text x="315" y="92" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#1E293B">Surrogate</text>
+<text x="315" y="108" text-anchor="middle" font-family="system-ui" font-size="11" fill="#10B981">10 s</text>
+<rect x="60" y="140" width="280" height="10" rx="2" fill="#D1FAE5"/>
+<text x="75" y="149" font-family="system-ui" font-size="9" fill="#1E293B">surface</text>
+<rect x="60" y="150" width="280" height="14" rx="2" fill="#FCD34D"/>
+<rect x="60" y="164" width="280" height="14" rx="2" fill="#D97706"/>
+<path d="M60,146 Q140,140 200,146 Q280,152 340,146" fill="none" stroke="#2563EB" stroke-width="2"/>
+<text x="310" y="144" font-family="system-ui" font-size="9" fill="#2563EB">water table</text>
+<line x1="200" y1="140" x2="200" y2="178" stroke="#1E293B" stroke-width="2"/>
+<circle cx="200" cy="180" r="4" fill="#1E293B"/>
+<text x="212" y="183" font-family="system-ui" font-size="8" fill="#1E293B">well</text>
+<text x="310" y="162" font-family="system-ui" font-size="8" fill="#64748B">aquifer</text>
+<text x="310" y="176" font-family="system-ui" font-size="8" fill="#64748B">bedrock</text>
+</svg>

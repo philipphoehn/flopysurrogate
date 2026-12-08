@@ -36,6 +36,7 @@ import os
 import re
 import shutil
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -504,6 +505,7 @@ class FloPyGroundwaterEnv:
         n_samples: int = 1000,
         seed: int | None = None,
         period: int = 0,
+        n_workers: int = 1,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Sweep parameter ranges and collect ``(params, heads)`` pairs.
 
@@ -524,6 +526,12 @@ class FloPyGroundwaterEnv:
             RNG seed for reproducibility.
         period : int, optional
             Head-record period index to sample.  Default 0 (first period).
+        n_workers : int
+            Number of parallel worker threads for the per-sample solve loop.
+            Uses ``ThreadPoolExecutor`` (not ``ProcessPoolExecutor``) because
+            flopy model objects are not picklable and the MODFLOW binary call
+            releases the GIL, so threads give real parallelism.  Default 1
+            (serial, backward-compatible).
 
         Returns
         -------
@@ -541,6 +549,8 @@ class FloPyGroundwaterEnv:
             lo, hi = param_ranges[key]
             if not (lo <= hi):
                 raise ValueError(f"param range for '{key}' must satisfy min <= max")
+        if n_workers < 1:
+            raise ValueError(f"n_workers must be >= 1, got {n_workers}")
 
         X = np.empty((n_samples, len(keys)), dtype=np.float32)
         Y = np.empty((n_samples, self.ncells), dtype=np.float32)
@@ -552,23 +562,58 @@ class FloPyGroundwaterEnv:
         t0 = time.monotonic()
         interval = max(1, n_samples // 10)
 
-        for i in range(n_samples):
-            params: dict[str, float] = {}
-            for j, key in enumerate(keys):
-                lo, hi = param_ranges[key]
-                val = float(rng.uniform(lo, hi))
-                params[key] = val
-                X[i, j] = val
-            self._apply_params(params)
-            self._write_inputs()
-            self._run()
-            Y[i] = self.get_state(period=period)
-            if (i + 1) % interval == 0 or (i + 1) == n_samples:
-                elapsed = time.monotonic() - t0
-                logger.info(
-                    "generate_dataset: %d/%d samples done (%.1fs elapsed)",
-                    i + 1, n_samples, elapsed,
-                )
+        if n_workers == 1:
+            for i in range(n_samples):
+                params: dict[str, float] = {}
+                for j, key in enumerate(keys):
+                    lo, hi = param_ranges[key]
+                    val = float(rng.uniform(lo, hi))
+                    params[key] = val
+                    X[i, j] = val
+                self._apply_params(params)
+                self._write_inputs()
+                self._run()
+                Y[i] = self.get_state(period=period)
+                if (i + 1) % interval == 0 or (i + 1) == n_samples:
+                    elapsed = time.monotonic() - t0
+                    logger.info(
+                        "generate_dataset: %d/%d samples done (%.1fs elapsed)",
+                        i + 1, n_samples, elapsed,
+                    )
+        else:
+            # Pre-generate all parameter vectors (deterministic)
+            all_params: list[dict[str, float]] = []
+            for i in range(n_samples):
+                sample_params: dict[str, float] = {}
+                for j, key in enumerate(keys):
+                    lo, hi = param_ranges[key]
+                    val = float(rng.uniform(lo, hi))
+                    sample_params[key] = val
+                    X[i, j] = val
+                all_params.append(sample_params)
+
+            def _solve_one(
+                idx: int, params: dict[str, float]
+            ) -> tuple[int, np.ndarray]:
+                self._apply_params(params)
+                self._write_inputs()
+                self._run()
+                return idx, self.get_state(period=period)
+
+            with ThreadPoolExecutor(max_workers=n_workers) as pool:
+                futures = [
+                    pool.submit(_solve_one, i, p) for i, p in enumerate(all_params)
+                ]
+                for i, fut in enumerate(futures):
+                    idx, heads = fut.result()
+                    Y[idx] = heads
+                    if (i + 1) % interval == 0 or (i + 1) == n_samples:
+                        elapsed = time.monotonic() - t0
+                        logger.info(
+                            "generate_dataset (parallel): %d/%d samples done"
+                            " (%.1fs elapsed)",
+                            i + 1, n_samples, elapsed,
+                        )
 
         total = time.monotonic() - t0
         logger.info("generate_dataset: complete – %d samples in %.1fs", n_samples, total)

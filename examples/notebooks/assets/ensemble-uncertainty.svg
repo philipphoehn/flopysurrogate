@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160">
+<rect width="400" height="160" rx="12" fill="#F8FAFC"/>
+<text x="200" y="18" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1E293B">Ensemble &#8594; Uncertainty</text>
+<circle cx="48" cy="68" r="15" fill="#2563EB" opacity="0.45"/>
+<circle cx="68" cy="63" r="15" fill="#2563EB" opacity="0.45"/>
+<circle cx="58" cy="78" r="15" fill="#2563EB" opacity="0.45"/>
+<circle cx="73" cy="75" r="15" fill="#2563EB" opacity="0.45"/>
+<circle cx="53" cy="58" r="15" fill="#2563EB" opacity="0.45"/>
+<text x="60" y="108" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">N models</text>
+<line x1="100" y1="68" x2="135" y2="68" stroke="#64748B" stroke-width="2"/>
+<polygon points="135,64 143,68 135,72" fill="#64748B"/>
+<path d="M155,100 C170,100 175,40 200,30 C225,40 230,100 245,100" fill="none" stroke="#1E293B" stroke-width="2"/>
+<line x1="200" y1="30" x2="200" y2="100" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4,3"/>
+<rect x="185" y="55" width="30" height="45" fill="#F59E0B" opacity="0.2" rx="4"/>
+<text x="200" y="115" text-anchor="middle" font-family="system-ui" font-size="10" fill="#1E293B">&sigma;</text>
+<rect x="280" y="40" width="100" height="60" rx="6" fill="white" stroke="#64748B" stroke-width="1"/>
+<path d="M290,55 Q315,48 340,55 Q365,62 370,55" fill="none" stroke="#2563EB" stroke-width="1" opacity="0.5"/>
+<path d="M290,70 Q315,60 340,70 Q365,80 370,70" fill="none" stroke="#2563EB" stroke-width="1" opacity="0.4"/>
+<path d="M290,85 Q315,75 340,85 Q365,95 370,85" fill="none" stroke="#2563EB" stroke-width="1" opacity="0.3"/>
+<rect x="315" y="45" width="35" height="50" fill="#F59E0B" opacity="0.2" rx="4"/>
+<text x="330" y="115" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">head field</text>
+<text x="200" y="148" text-anchor="middle" font-family="system-ui" font-size="10" fill="#1E293B">Mean prediction &#177; &sigma; &#8212; spatial uncertainty map</text>
+</svg>

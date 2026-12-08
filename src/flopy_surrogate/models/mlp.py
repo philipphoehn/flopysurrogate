@@ -72,5 +72,17 @@ class MLPHeadPredictor(BaseSurrogateModel):
         layers.append(nn.Linear(prev, out_dim))
         self.net = nn.Sequential(*layers)
 
+    def architecture_config(self) -> dict:
+        cfg = super().architecture_config()
+        # Reconstruct hidden_dims from the Sequential layers
+        dims: list[int] = []
+        for layer in self.net.children():
+            if isinstance(layer, nn.Linear):
+                dims.append(layer.out_features)
+        if dims and dims[-1] == self.out_dim:
+            dims = dims[:-1]
+        cfg["hidden_dims"] = tuple(dims)
+        return cfg
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)

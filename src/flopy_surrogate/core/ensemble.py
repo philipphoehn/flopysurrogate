@@ -197,3 +197,142 @@ class EnsembleSurrogate(nn.Module):
     def per_model_params(self) -> int:
         """Parameter count of a single member (assumes uniform)."""
         return sum(p.numel() for p in self.models[0].parameters())
+
+
+
+class DeepEnsemble(nn.Module):
+    """Deep ensemble with independent training per member.
+
+    Unlike :class:`EnsembleSurrogate` (which trains all members on the
+    same data with the same optimizer schedule), ``DeepEnsemble`` allows
+    each member to be trained independently with a different seed and
+    potentially different hyper-parameters via a model factory callable.
+
+    Parameters
+    ----------
+    n_members : int
+        Number of ensemble members.
+    model_factory : callable
+        A zero-arg callable that returns a fresh, untrained
+        ``BaseSurrogateModel`` instance.  Each member is created by
+        calling ``model_factory()`` with a different random seed active.
+    base_seed : int
+        Base seed; member *i* uses ``base_seed + i``.
+
+    Example
+    -------
+    >>> from flopy_surrogate.models import MLPHeadPredictor
+    >>> def factory():
+    ...     return MLPHeadPredictor(in_dim=10, out_dim=10, hidden_dims=[32])
+    >>> ens = DeepEnsemble(n_members=3, model_factory=factory)
+    >>> ens.train_deep(X, Y, epochs=5)
+    >>> mean, std = ens.predict(x)
+    """
+
+    def __init__(
+        self,
+        n_members: int = 5,
+        model_factory: Any = None,
+        base_seed: int = 42,
+    ) -> None:
+        super().__init__()
+        if model_factory is None:
+            raise ValueError("model_factory is required")
+        self.n_members: int = n_members
+        self.model_factory: Any = model_factory
+        self.base_seed: int = base_seed
+        self.models = nn.ModuleList()
+        for i in range(n_members):
+            torch.manual_seed(base_seed + i)
+            self.models.append(model_factory())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Return the mean prediction across all members."""
+        outputs = [model(x) for model in self.models]
+        return torch.stack(outputs, dim=0).mean(dim=0)
+
+    @torch.no_grad()
+    def predict(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Predict mean and standard deviation across members.
+
+        Returns
+        -------
+        mean : torch.Tensor
+        std : torch.Tensor
+        """
+        self.eval()
+        outputs = [model(x) for model in self.models]
+        stacked = torch.stack(outputs, dim=0)
+        mean = stacked.mean(dim=0)
+        std = stacked.std(dim=0, unbiased=False)
+        return mean, std
+
+    @torch.no_grad()
+    def predict_uncertainty(self, x: torch.Tensor) -> dict[str, Any]:
+        """Return per-member predictions and calibrated uncertainty.
+
+        Returns
+        -------
+        dict with keys:
+            ``"mean"``, ``"std"``, ``"members"`` (list of per-member preds),
+            ``"p10"``, ``"p90"`` (percentile bounds).
+        """
+        self.eval()
+        outputs = [model(x) for model in self.models]
+        stacked = torch.stack(outputs, dim=0)  # (n, B, out_dim)
+        mean = stacked.mean(dim=0)
+        std = stacked.std(dim=0, unbiased=False)
+        p10 = stacked.quantile(0.1, dim=0)
+        p90 = stacked.quantile(0.9, dim=0)
+        return {
+            "mean": mean,
+            "std": std,
+            "members": outputs,
+            "p10": p10,
+            "p90": p90,
+        }
+
+    def train_deep(
+        self,
+        X: torch.Tensor,
+        Y: torch.Tensor,
+        epochs: int = 50,
+        lr: float = 1e-3,
+        batch_size: int = 8,
+        seed: int = 42,
+    ) -> list[float]:
+        """Train each member independently.
+
+        Returns
+        -------
+        list[float]
+            Final loss per member.
+        """
+        criterion = nn.MSELoss()
+        final_losses: list[float] = []
+
+        for i, model in enumerate(self.models):
+            torch.manual_seed(self.base_seed + i)
+            opt = torch.optim.Adam(model.parameters(), lr=lr)
+            model.train()
+            n = X.shape[0]
+            for epoch in range(epochs):
+                perm = torch.randperm(
+                    n, generator=torch.Generator().manual_seed(seed + epoch + i)
+                )
+                for start in range(0, n, batch_size):
+                    idx = perm[start:start + batch_size]
+                    if idx.numel() < 2:
+                        idx = torch.cat([idx, idx[: max(0, 2 - idx.numel())]])
+                    xb, yb = X[idx], Y[idx]
+                    opt.zero_grad()
+                    pred = model(xb)
+                    loss = criterion(pred, yb)
+                    loss.backward()
+                    opt.step()
+
+            model.eval()
+            with torch.no_grad():
+                final_losses.append(criterion(model(X), Y).item())
+
+        return final_losses
