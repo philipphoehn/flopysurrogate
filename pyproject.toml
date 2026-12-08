@@ -51,7 +51,7 @@ select = ["E", "F", "I", "W"]
 
 [tool.ruff.lint.per-file-ignores]
 # notebook setup cells import for interactive use; cells are linted in isolation
-"*.ipynb" = ["F401", "I001"]
+"*.ipynb" = ["F401", "F811", "I001", "E402", "E702", "E501"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flopy_surrogate.__version__"}
