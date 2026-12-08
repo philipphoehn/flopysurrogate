@@ -285,3 +285,33 @@ Baseline evidence at start (2026-12-05):
   - `ruff` + `mypy` clean.
 - Verification: `jupyter nbconvert --execute` all notebooks; read `VALIDATION.md`; `pytest -q` green; `ruff check .` clean.
 - Dependencies: R7.1 must be complete before R7.2 begins.
+
+---
+
+## Phase 7 — Production Validation & Release Hardening (v0.5.x → v1.0)
+
+### 7.1 Citable accuracy benchmark on real MODFLOW
+- **Goal:** Train all architectures on a real 20×20 MODFLOW-2005 model (3 pumping wells, 500 samples) and report RMSE, relative L2, inference speed.
+- **Acceptance:** BENCHMARKS_REAL.md with reproducible script; FNO achieves < 5% relative L2.
+- **Prerequisite:** mf2005 binary in CI (or pre-generated dataset committed).
+- **Status:** ⬜ Pending
+
+### 7.2 GPU validation pipeline
+- **Goal:** CI job that trains FNO on GPU at 100×100 and reports accuracy + speed vs CPU.
+- **Acceptance:** `gpu-smoke` job passes; BENCHMARKS_GPU.md generated.
+- **Status:** ⬜ Pending (GPU runner required)
+
+### 7.3 User-facing documentation with worked examples
+- **Goal:** Every public API function has a runnable doctest or notebook cell.
+- **Acceptance:** `pytest --doctest-modules` passes; all 7 notebooks in examples/notebooks/ execute cleanly.
+- **Status:** ⬜ Partial (notebooks exist, doctests not yet enforced)
+
+### 7.4 Release automation
+- **Goal:** `make release` or GitHub Action that: bumps version, builds sdist+wheel, runs packaging smoke test, publishes to PyPI.
+- **Acceptance:** One-command release; PyPI package installs and `flopy-surrogate --help` works.
+- **Status:** ⬜ Pending
+
+### 7.5 Community feedback loop
+- **Goal:** Open issue template for bug reports + feature requests; CODE_OF_CONDUCT.md; CONTRIBUTING.md.
+- **Acceptance:** Files merged; first external contribution reviewed within 48h.
+- **Status:** ⬜ Pending

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-12-08
+### Added
+- Credible multi-sample benchmarks (BENCHMARKS_CREDIBLE.md)
+- CLI end-to-end integration test
+- Performance profiling script
+- Packaging smoke test in CI
+
+### Changed
+- Version bumped to 0.5.0
+
+### Fixed
+- 2 pre-existing test failures resolved
+
 ## [0.4.0] - 2026-12-08
 ### Added
 - FNO reduced-config scalability tests (100×100, 50×50)
