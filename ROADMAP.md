@@ -231,6 +231,12 @@ Baseline evidence at start (2026-12-05):
 - Verification: targeted tests + full suite + ruff + mypy + rebase-count comparison test.
 - Dependencies: none new (pure PyTorch).
 
+## Phase 7 – Multi-layer & advanced architectures
+
+### R7.0b 3-D FNO extension `[x]`
+- Requirement: multi-layer aquifer support via SpectralConv3d.
+- Verified 2026-12-07: FNO3DHeadPredictor + SpectralConv3d in `src/flopy_surrogate/models/fno3d.py`; tests in `tests/test_fno3d.py`.
+
 ## Phase 7 – Explanatory notebooks & validation
 
 ### R7.0 LSTM time-series surrogate `[x]`
