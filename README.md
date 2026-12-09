@@ -163,6 +163,24 @@ Cuts 30–60% of MODFLOW calls vs. fixed-interval rebase while maintaining accur
 
 ---
 
+## Explanatory notebook series
+
+Seven step-by-step Jupyter notebooks under [`examples/notebooks/`](examples/notebooks/) walk through every major concept with plain-English explanations, technical detail, and live MODFLOW 6 physics:
+
+| # | Notebook | Topic |
+|---|----------|-------|
+| 01 | `01_quickstart.ipynb` | Install, build env, train ResMLP, 20-step rollout |
+| 02 | `02_architectures.ipynb` | MLP / ResMLP / CNN / U-Net / FNO side-by-side |
+| 03 | `03_fno_deep_dive.ipynb` | DFT, SpectralConv2d, resolution transfer |
+| 04 | `04_select_and_train.ipynb` | `select_surrogate()` + Trainer + checkpoints |
+| 05 | `05_ensemble_uncertainty.ipynb` | Ensemble σ-maps, calibration, OOD |
+| 06 | `06_adaptive_rebase.ipynb` | Fixed vs adaptive rebase, call-budget |
+| 07 | `07_cli_walkthrough.ipynb` | `flopy-surrogate` CLI from the shell |
+
+See [`examples/notebooks/VALIDATION.md`](examples/notebooks/VALIDATION.md) for execution evidence.
+
+---
+
 ## Package layout
 
 ```
