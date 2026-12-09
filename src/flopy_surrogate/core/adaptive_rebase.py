@@ -69,6 +69,11 @@ class AdaptiveRebaseSimulator:
         Hard upper bound on steps between consecutive rebases.
     n_samples_for_uncertainty : int
         Number of perturbed forward passes used to estimate variance.
+
+    Examples
+    --------
+    >>> from flopy_surrogate.models.mlp import MLPHeadPredictor
+    >>> model = MLPHeadPredictor(in_dim=10, out_dim=10, hidden_dims=(16,))
     """
 
     def __init__(

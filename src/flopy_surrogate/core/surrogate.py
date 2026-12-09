@@ -31,6 +31,12 @@ class SurrogateSimulator:
         Number of surrogate steps between rebases.  Default ``10``.
     device : str
         ``"cpu"``, ``"cuda"``, or let PyTorch decide (``None``).
+
+    Examples
+    --------
+    >>> from flopy_surrogate.models.mlp import MLPHeadPredictor
+    >>> model = MLPHeadPredictor(in_dim=10, out_dim=10, hidden_dims=(16,))
+    >>> sim = SurrogateSimulator(model)
     """
 
     def __init__(

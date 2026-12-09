@@ -67,6 +67,8 @@ module = ["flopy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+# doctest: use --doctest-modules flag or test_doctests.py
+doctest_optionflags = ["NORMALIZE_WHITESPACE"]
 
 [tool.coverage.run]
 source = ["src"]

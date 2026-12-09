@@ -111,6 +111,14 @@ class FNOHeadPredictor(BaseSurrogateModel):
         Number of spectral convolution blocks.
     width : int
         Channel width (embedding dimension) of the FNO.
+
+    Examples
+    --------
+    >>> m = FNOHeadPredictor(in_dim=100, out_dim=100, nrow=10, ncol=10, modes=2, layers=1, width=8)
+    >>> x = torch.randn(1, 100)
+    >>> y = m(x)
+    >>> y.shape
+    torch.Size([1, 100])
     """
 
     def __init__(

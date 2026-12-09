@@ -31,6 +31,14 @@ class MLPHeadPredictor(BaseSurrogateModel):
         training mode, which any dataset whose size is not a multiple of
         ``batch_size`` produces; ``LayerNorm`` is batch-size independent and
         is therefore the safe default.
+
+    Examples
+    --------
+    >>> m = MLPHeadPredictor(in_dim=10, out_dim=10, hidden_dims=(32,))
+    >>> x = torch.randn(2, 10)
+    >>> y = m(x)
+    >>> y.shape
+    torch.Size([2, 10])
     """
 
     _NORM_MAP = {"layernorm": nn.LayerNorm, "batchnorm": nn.BatchNorm1d, "none": None}

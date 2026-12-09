@@ -273,6 +273,12 @@ def select_surrogate(
     ------
     ValueError
         If no architecture satisfies the parameter budget.
+
+    Examples
+    --------
+    >>> m = select_surrogate(nrow=10, ncol=10, n_params=1)
+    >>> type(m).__name__
+    'ResidualMLP'
     """
     grid = nrow * ncol
 

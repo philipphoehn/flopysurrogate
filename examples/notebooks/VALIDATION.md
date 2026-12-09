@@ -1,7 +1,7 @@
 # Notebook Validation Report
 
 Date: 2026-12-08
-Version: 0.5.0
+Version: 0.5.1
 
 | # | Notebook | Cells Executed | Errors | Figures | Status | Notes |
 |---|----------|---------------|--------|---------|--------|-------|
@@ -13,7 +13,7 @@ Version: 0.5.0
 | 6 | 06_adaptive_rebase.ipynb | 12/12 | 0 | 3 | ✅ PASS | Fixed vs adaptive rebase on real physics; threshold tuning; MODFLOW call budget chart |
 | 7 | 07_cli_walkthrough.ipynb | 8/8 | 0 | 0 | ✅ PASS | CLI info/train/run/compare; note: real-physics training via Python API |
 
-## Changes in 0.5.0 (real MODFLOW physics in all notebooks)
+## Changes in 0.5.1 (real MODFLOW physics in all notebooks)
 
 ### Major: Synthetic → Real MODFLOW 6
 

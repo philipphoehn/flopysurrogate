@@ -36,6 +36,8 @@ Thumbs.db
 # Agent Zero (anchored)
 .a0proj/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 *.png
 
