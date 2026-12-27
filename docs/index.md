@@ -4,6 +4,8 @@
 
 Train a lightweight neural-network surrogate that predicts hydraulic-head fields over *N* time steps, then **rebase** against the real MODFLOW solution every *k* steps (or adaptively) to prevent error drift.
 
+> **Strategic direction:** the ambition to grow FloPySurrogate into a general-purpose MODFLOW 6 multi-physics surrogate simulator is tracked in [`ROADMAP.md`](https://github.com/philipphoehn/FloPySurrogate/blob/main/ROADMAP.md) and summarised on the [Roadmap](roadmap.md) page.
+
 ---
 
 ## Key Features
@@ -94,10 +96,30 @@ pip install -e ".[docs]"
 
 ```
 flopy_surrogate/
-├── core/          # SurrogateSimulator, AdaptiveRebaseSimulator, select_surrogate
-├── models/        # MLP, ResidualMLP, CNN, UNet, FNO, FNO3D, LSTM
+├── core/          # SurrogateSimulator, AdaptiveRebaseSimulator, EnsembleSurrogate,
+│                  # select_surrogate, datasets, checkpointing, time-series models
+├── models/        # MLP, ResidualMLP, CNN, U-Net, FNO, FNO-3D, LSTM + model registry
 ├── env/           # FloPyGroundwaterEnv, MF6FileEnv
-├── train/         # Trainer (Adam, early stopping, checkpointing)
+├── train/         # Trainer, DDP helpers, physics-informed loss
 ├── utils/         # Seeding, plotting helpers
+├── jupyter.py     # Notebook helpers for interactive inspection
 └── cli.py         # flopy-surrogate command-line entry point
 ```
+
+---
+
+## Further Resources
+
+This site covers the API reference and the core tutorials. The repository also holds
+worked notebooks, measured benchmarks and the underlying design rationale.
+
+| Resource | What it covers |
+|---|---|
+| [Notebook tutorials](https://github.com/philipphoehn/FloPySurrogate/tree/main/examples/notebooks) | Seven runnable notebooks: quickstart, architecture zoo, FNO deep dive, selection & training, ensemble uncertainty, adaptive rebase, CLI walkthrough |
+| [Notebook validation report](https://github.com/philipphoehn/FloPySurrogate/blob/main/examples/notebooks/VALIDATION.md) | Validation record for the executed notebooks |
+| [Design concept](https://github.com/philipphoehn/FloPySurrogate/blob/main/CONCEPT.md) | Problem statement, design decisions and extensibility |
+| [Transient models & state injection](transient_state_injection.md) | Why state injection only means anything for a storage-bearing (`STO`) model, with measured evidence and limits |
+| [Architecture benchmarks](https://github.com/philipphoehn/FloPySurrogate/blob/main/BENCHMARKS.md) · [credible](https://github.com/philipphoehn/FloPySurrogate/blob/main/BENCHMARKS_CREDIBLE.md) · [real-site](https://github.com/philipphoehn/FloPySurrogate/blob/main/BENCHMARKS_REAL.md) | Measured training and prediction results per architecture |
+| [Example scripts](https://github.com/philipphoehn/FloPySurrogate/tree/main/examples) | Quickstart, complex 2-D, phase-6 adaptive and two-layer real-site examples |
+| [Roadmap](roadmap.md) | Strategic development priorities and long-term vision |
+| [Changelog](https://github.com/philipphoehn/FloPySurrogate/blob/main/CHANGELOG.md) · [Contributing](https://github.com/philipphoehn/FloPySurrogate/blob/main/CONTRIBUTING.md) | Release history and contribution guidelines |

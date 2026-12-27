@@ -231,13 +231,13 @@ Baseline evidence at start (2026-12-05):
 - Verification: targeted tests + full suite + ruff + mypy + rebase-count comparison test.
 - Dependencies: none new (pure PyTorch).
 
-## Phase 7 – Multi-layer & advanced architectures
+## Phase 7a – Multi-layer & advanced architectures
 
 ### R7.0b 3-D FNO extension `[x]`
 - Requirement: multi-layer aquifer support via SpectralConv3d.
 - Verified 2026-12-07: FNO3DHeadPredictor + SpectralConv3d in `src/flopy_surrogate/models/fno3d.py`; tests in `tests/test_fno3d.py`.
 
-## Phase 7 – Explanatory notebooks & validation
+## Phase 7b – Explanatory notebooks & validation
 
 ### R7.0 LSTM time-series surrogate `[x]`
 - Requirement: multi-step prediction via LSTM eliminates rebase for short horizons.
@@ -290,7 +290,7 @@ Baseline evidence at start (2026-12-05):
 
 ---
 
-## Phase 7 — Production Validation & Release Hardening (v0.5.x → v1.0)
+## Phase 7c — Production Validation & Release Hardening (v0.5.x → v1.0)
 
 ### 7.1 Citable accuracy benchmark on real MODFLOW
 - **Goal:** Train all architectures on a real 20×20 MODFLOW-2005 model (3 pumping wells, 500 samples) and report RMSE, relative L2, inference speed.
@@ -317,3 +317,167 @@ Baseline evidence at start (2026-12-05):
 - **Goal:** Open issue template for bug reports + feature requests; CODE_OF_CONDUCT.md; CONTRIBUTING.md.
 - **Acceptance:** Files merged; first external contribution reviewed within 48h.
 - **Status:** ✅ Done
+
+---
+
+## Phase 8 – Strategic ambition: Towards a General-Purpose MODFLOW 6 Multi-Physics Surrogate Simulator
+
+### R8.1 General-purpose multi-physics state prediction `[ ]`
+- Status: **strategic direction** — development stages, not fixed release commitments; no existing commitment in Phases 1–7 is changed or superseded.
+- Ambition: evolve FloPySurrogate from a hydraulic-head-only surrogate into a **general-purpose, physics-aware, multi-variable surrogate simulator for MODFLOW 6**, progressively approximating the complete physically meaningful simulation state of supported MODFLOW 6 configurations — coupled groundwater flow, solute transport, heat transport and other relevant physical processes.
+- Scientific reference: the MODFLOW 6 documentation is authoritative for which state variables, packages and outputs exist ([modflow6.readthedocs.io](https://modflow6.readthedocs.io/) · [MODFLOW-ORG/modflow6](https://github.com/MODFLOW-ORG/modflow6)); FloPy documents the file I/O used to build training data ([flopy.readthedocs.io](https://flopy.readthedocs.io/)).
+- Coverage caveat: availability of any variable depends on the **active models, packages and output configuration** of the simulated setup; the inventory below is a scope definition, not a claim that every variable exists in every simulation.
+- Terminology discipline: independent physical state variables are kept distinct from derived quantities, state variables from fluxes and budget terms, cell-centred fields from face-derived fluxes, Eulerian continuum fields from Lagrangian particle states, and general MODFLOW 6 capabilities from package-specific capabilities.
+
+**Target state-variable coverage (scope definition)**
+
+| Domain | Targeted variables | Nature |
+|---|---|---|
+| **A. Groundwater flow** (GWF) | Hydraulic head; saturation and saturated thickness; groundwater storage and storage change; compaction/deformation (elastic and inelastic); delayed interbed drainage state and interbed hydraulic heads; three-dimensional specific discharge components | Head, storage and compaction are cell-centred states; specific discharge is derived and face-based |
+| **B. Groundwater–surface-water interaction** | Lake stage and lake storage/volume; stream stage and stream depth; multi-aquifer well hydraulic heads | State internal to the active boundary packages |
+| **C. Unsaturated zone** | Volumetric water content; degree of saturation; unsaturated-zone pressure head where represented; unsaturated-zone water storage | Column-wise vertical state fields |
+| **D. Solute transport** (GWT) | Dissolved aqueous concentrations; immobile-domain concentrations; sorbed concentration or sorbed mass as appropriate to the formulation; total transport-related stored mass (dissolved + sorbed + mobile–immobile) | Eulerian fields per chemical species; multiple independently simulated species must be supported |
+| **E. Groundwater energy transport** (GWE) | Groundwater (fluid) temperature; solid-matrix temperature where separately represented; thermal-energy storage in fluid and solid matrix | Additional transport state coupled to flow |
+| **F. Variable-density processes** | Fluid density; fluid viscosity | Typically **derived** from concentration and temperature rather than independent prognostic states |
+| **G. Particle tracking** (PRT) | Three-dimensional particle positions; particle trajectories; travel-time information | **Lagrangian extension**, not a conventional continuum state-variable field; needs its own particle-state representation |
+
+**Derived fluxes, exchanges and conservation diagnostics**
+
+Complementary simulation outputs and physical-consistency diagnostics — not independent state variables:
+
+- Groundwater intercell flows and boundary fluxes; well extraction and injection; recharge and evapotranspiration.
+- River, stream and lake exchange.
+- Unsaturated-zone infiltration and groundwater discharge to the saturated zone.
+- Solute mass fluxes and transport budgets.
+- Thermal-energy fluxes and heat budgets.
+- Water, mass and energy storage changes, and budget residuals.
+
+**Architectural direction (progressive)**
+
+| # | Direction | Content |
+|---|---|---|
+| 1 | Multi-variable prediction | Extend the head-specific representation to multiple spatially distributed state variables, each with a variable-specific representation and metadata |
+| 2 | Coupled multi-physics prediction | Predict physically related fields jointly — groundwater flow, solute concentrations, saturation, temperature, density — and multiple chemical species |
+| 3 | Package-aware simulation support | Identify the active MODFLOW 6 models and packages of a simulation and derive the corresponding available state variables and outputs |
+| 4 | Physics-consistent surrogate simulation | Incorporate physical relationships and conservation principles, predict fluxes, and validate systematically against MODFLOW 6 |
+
+Long-term ambition: a **configurable surrogate simulation engine** that approximates the physically meaningful behaviour of supported MODFLOW 6 configurations — not a reproduction of every internal numerical solver operation.
+
+**Development stages (strategic directions, not release commitments)**
+
+| Stage | Focus |
+|---|---|
+| **Near-term** – generalise the surrogate architecture | Audit current hydraulic-head-specific assumptions; establish a generalised multi-variable data and metadata representation; extend output extraction and preprocessing beyond hydraulic heads |
+| **Medium-term** – introduce multi-physics surrogate modelling | Support multiple state-variable fields; coupled groundwater-flow and transport prediction; extend coverage to saturation, specific discharge and other relevant variables; introduce flux and budget validation |
+| **Long-term** – develop a general MODFLOW 6 surrogate engine | Extend to GWE and further specialised packages; package-aware configuration and multiple coupled simulation domains; systematic physical-consistency and conservation validation; progressively expand coverage towards the full range of MODFLOW 6 capabilities |
+
+**Success criteria (when the ambition is realised)**
+
+- Prediction of multiple MODFLOW 6 state variables within one simulation, with support for coupled physical domains and multiple chemical species.
+- Temporal and spatial consistency of predicted fields.
+- Reproduction of relevant fluxes and budget quantities, with physical-consistency and conservation diagnostics.
+- Quantified accuracy per predicted variable (measured, no invented thresholds).
+- Computational acceleration relative to MODFLOW 6.
+- Backward compatibility with existing hydraulic-head workflows, and extensibility to additional MODFLOW 6 packages.
+
+**Overlap with existing roadmap items** – R6.1/R6.2 (spatial and operator architectures) and R7.0b (3-D FNO) supply the capacity building blocks for multi-field prediction; R6.4 and the Phase 3 correctness items supply the rebasing and data-truth discipline this ambition depends on. Phase 8 adds scope only.
+- Verification: documentation review only — no code, dependency or test change is implied by this entry.
+
+### R8.2 Generalisation across MODFLOW 6 models and configurations `[ ]`
+- Status: **strategic direction** — no delivery date, no prescribed machine-learning architecture.
+- Ambition: move beyond memorising individual simulation results towards learning **transferable physical relationships**, so that a trained surrogate is not tied to one MODFLOW 6 simulation and its specific training configuration.
+- Transferability dimensions in scope:
+
+| Dimension | Meaning |
+|---|---|
+| Geometry & structure | Aquifer geometry, geological structures and heterogeneity patterns |
+| Discretisation | Spatial discretisation and grid resolution; temporal discretisation |
+| Parameters | Hydraulic and transport parameter distributions |
+| Conditions | Initial conditions; boundary conditions; recharge and pumping configurations |
+| Model configuration | MODFLOW 6 package combinations; coupled flow / transport / thermal configurations |
+
+- Research directions (open, deliberately not prescriptive): generalised spatial representations, transfer learning, physics-informed learning, operator learning, and representations able to accommodate varying model configurations.
+- Overlap: R6.2 (FNO resolution independence) and R7.0b (3-D FNO) already demonstrate discretisation transfer for head fields; R6.3 `select_surrogate()` is the natural place where configuration-aware selection would live. R8.2 generalises this from one field on one grid to a whole configuration space.
+
+### R8.3 Scenario-based transient surrogate simulation `[ ]`
+- Status: **strategic direction** — builds on the existing rebase concept rather than replacing it.
+- Ambition: approximate **complete transient MODFLOW 6 simulations under new forcing and scenario conditions**, enabling rapid scenario exploration while retaining scientifically acceptable accuracy.
+- Capabilities in scope: prediction of physical states at requested simulation times; alternative pumping scenarios; alternative recharge conditions; changing boundary conditions; comparison of alternative groundwater-management scenarios; transient response to parameter changes; long simulation horizons; evaluation of many scenarios without repeatedly executing expensive MODFLOW 6 simulations.
+- **Interpolation vs generalisation:** interpolation predicts states inside conditions already represented in the training data; generalisation predicts conditions the surrogate has never seen (new geometry, new forcing, new package combination). The roadmap must keep reporting these separately — a scenario result is only meaningful when its regime is stated.
+- Overlap: R7.0 (LSTM / `TimeSeriesSimulator`) provides the temporal prediction mechanism, R6.4 (adaptive rebase) the ground-truth anchoring, and R8.2 the configuration transfer this ambition depends on.
+
+### R8.4 Inverse modelling, optimisation and uncertainty quantification `[ ]`
+- Status: **strategic direction** — downstream applications *enabled by* the generalised architecture, not independent foundational modelling systems to be developed immediately.
+- Ambition: the multi-variable surrogate acts as an efficient computational engine for inverse and decision-support work, cheap enough to be queried thousands of times by an outer loop.
+- Application areas in scope: hydraulic parameter estimation; recharge and boundary-condition estimation; calibration against multiple observation types; joint calibration using heads, groundwater flows and concentrations; contaminant source identification; abstraction and remediation optimisation; multi-objective optimisation; sensitivity analysis; parameter and prediction uncertainty quantification; probabilistic scenario analysis; uncertainty propagation across coupled physical variables.
+- Overlap: `EnsembleSurrogate` / `DeepEnsemble` (`predict_with_uncertainty`) and the uncertainty-triggered rebase already quantify prediction spread for head fields; no inverse, optimisation or observation-mismatch machinery exists in the project today, so this capability is new scope.
+
+### R8.5 Physical consistency and scientific validation `[ ]`
+- Status: **cross-cutting requirement** on R8.1–R8.4.
+- Requirement: computational acceleration must **not** come at the expense of scientific reliability. Each claimed capability needs evidence:
+  - variable-specific accuracy assessment, not a single aggregate error;
+  - physical consistency and water / mass / energy conservation checks;
+  - uncertainty estimation, out-of-distribution detection and identification of unreliable predictions;
+  - validation against MODFLOW 6 reference simulations, including **unseen** model configurations and scenarios.
+- Overlap: R7.1/R7.2 notebook validation and the `BENCHMARKS_REAL.md` / `BENCHMARKS_CREDIBLE.md` suites are the existing evidence pattern this requirement extends to multiple fields and unseen configurations.
+
+**Phase 8 capability map (conceptual input–output relationship)**
+
+`(model configuration, parameters, initial conditions, forcing conditions, time) → complete physically meaningful simulation state`
+
+The predicted state is the coverage defined in **R8.1** (groundwater flow, groundwater–surface-water interaction, unsaturated zone, solute transport, energy transport, variable-density properties, particle tracking), together with the derived fluxes, exchanges and conservation diagnostics also listed there. R8.1 is not reproduced in this section.
+
+| Capability | Near-term | Medium-term | Long-term |
+|---|---|---|---|
+| R8.1 Multi-variable, multi-physics state prediction | Generalised multi-variable representation | Coupled flow + transport fields | Package-aware configuration support |
+| R8.2 Generalisation across models/configurations | Audit head-specific assumptions | Transfer across grids and discretisations | Transfer across configurations and package combinations |
+| R8.3 Scenario-based transient simulation | Requested-time prediction | Alternative forcing scenarios | Long-horizon, multi-scenario exploration |
+| R8.4 Inverse modelling, optimisation, UQ | Prediction uncertainty for heads | Parameter estimation and calibration | Multi-objective, coupled-variable uncertainty propagation |
+| R8.5 Physical consistency & validation | Per-variable accuracy reporting | Flux / budget conservation checks | Systematic validation on unseen configurations |
+
+- Verification: documentation review only — no code, dependency, test or architecture change is implied by these entries.
+
+---
+
+## Phase 9 – Ultimate long-term vision (aspirational): Towards a Self-Improving MODFLOW 6 Surrogate Simulator
+
+> **Positioning — read first:** this is the **aspirational final milestone** of the roadmap and the culmination of Phases 8's strategic capabilities. It is **not** a committed development priority, **not** a near-term or medium-term item, and carries no delivery date. It becomes reachable only if R8.1–R8.5 are implemented and validated.
+
+### R9.1 Self-improving MODFLOW 6 surrogate simulator `[ ]`
+- Status: **aspirational long-term research and development vision**; depends on the successful implementation and validation of R8.1 (multi-physics state prediction), R8.2 (generalisation), R8.3 (scenario-based transient simulation), R8.4 (inverse modelling / UQ) and R8.5 (physical consistency and validation).
+- Ambition: evolve FloPySurrogate into an **adaptive scientific simulation platform that continuously improves its ability to approximate MODFLOW 6 simulations** through an intelligent, iterative learning process.
+- Central concept: **MODFLOW 6 remains the trusted physics-based reference simulator**; FloPySurrogate learns from its simulations, identifies its own limitations, and intelligently requests additional reference simulations to improve its predictive capabilities. Surrogate-generated predictions are **never** automatically ground truth for their own training or validation.
+
+**Self-improvement cycle (conceptual)**
+
+| # | Step | Purpose |
+|---|---|---|
+| 1 | Surrogate prediction | Predict the relevant physical state variables and simulation outputs for a given MODFLOW 6 model configuration and scenario |
+| 2 | Uncertainty & reliability assessment | Assess predictive uncertainty, identify potential inaccuracies, detect scenarios outside the validated domain |
+| 3 | Intelligent simulation selection | Adaptive learning identifies which additional MODFLOW 6 simulations would give the greatest expected improvement |
+| 4 | Reference simulation | MODFLOW 6 executes the selected simulations and produces trusted reference results |
+| 5 | Data integration | New results are added to the training dataset **with their model configuration, parameters, initial conditions, forcing conditions and provenance** |
+| 6 | Surrogate improvement | The surrogate is retrained or updated on the expanded dataset |
+| 7 | Independent validation | The updated surrogate is evaluated against **independent** reference simulations to determine whether accuracy, generalisation and physical consistency actually improved |
+| 8 | Iterative refinement | The cycle repeats as further model configurations and scenarios become relevant |
+
+**Builds upon existing roadmap capabilities** (not restated here): R8.1 multi-physics state prediction and its MODFLOW 6 model/package coverage · R8.2 transferability across model configurations and spatial discretisations · R8.3 transient simulation and scenario exploration · R8.4 inverse modelling, optimisation and UQ · R8.5 physical consistency, conservation validation and reproducible benchmarking. Multi-fidelity learning — cheap surrogate information guiding where expensive reference simulations are spent — is an emergent property of this cycle, not a separate system to be built now.
+
+**Scientific safeguards (controlled, measurable, defensible)**
+
+- Independent validation against held-out reference simulations **before** an updated surrogate version is accepted.
+- Explicit uncertainty and reliability assessment on every reported result.
+- Detection of out-of-distribution configurations and scenarios; unreliable predictions must be identifiable.
+- Traceability of all reference simulations and training data, including model configuration and provenance.
+- Reproducible model training and versioning; validated surrogate versions are preserved.
+- Continuous monitoring of physical consistency and conservation properties.
+- **No automatic acceptance of improvement based on training performance alone.** The objective is improved predictive *reliability*, not merely more frequent retraining.
+
+**Potential long-term impact**
+
+- More efficient groundwater simulation and rapid evaluation of previously unexplored scenarios.
+- Reduced dependence on expensive reference simulations for repeated scenario analysis.
+- Improved parameter estimation / inverse modelling and more efficient uncertainty quantification.
+- Adaptive exploration of complex groundwater systems.
+- A foundation for future groundwater **digital twins** — a possible downstream application, not a separate development commitment.
+- Verification: documentation review only — no code, dependency, test or architecture change is implied by this entry.

@@ -349,6 +349,31 @@ class UNetHeadPredictor(BaseSurrogateModel):
         cfg["ncol"] = self.ncol
         return cfg
 
+    def field_grid(self) -> tuple[int, int] | None:
+        """Grid over which the output is a single field, or ``None``.
+
+        ``__init__`` builds a dense ``head`` whenever ``out_dim`` differs from
+        ``nrow * ncol``, and that layer collapses the spatial arrangement into
+        an unstructured vector.  Only when the head is absent — which happens
+        exactly when ``out_dim == nrow * ncol`` — does ``forward`` emit one
+        value per grid cell.
+
+        Declaring the grid conditionally is what stops
+        :func:`flopy_surrogate.core.transfer.predict_on_grid` from resampling a
+        dense vector as though it were spatial.
+
+        Examples
+        --------
+        >>> m = UNetHeadPredictor(in_dim=64, out_dim=64, nrow=8, ncol=8)
+        >>> m.field_grid()
+        (8, 8)
+        >>> UNetHeadPredictor(in_dim=64, out_dim=8, nrow=8, ncol=8).field_grid() is None
+        True
+        """
+        if self.head is None:
+            return (self.nrow, self.ncol)
+        return None
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Compute the U-Net prediction.
 

@@ -1,4 +1,4 @@
-.PHONY: build test release publish clean
+.PHONY: build test release publish clean docs-build docs-serve
 
 build:
 	python -m build
@@ -7,6 +7,12 @@ test:
 	ruff check src/ tests/ scripts/ docs/
 	python -m mypy src/ --ignore-missing-imports
 	python -m pytest tests/ -q
+
+docs-build:
+	mkdocs build --strict
+
+docs-serve:
+	mkdocs serve
 
 release: test build
 	echo '--- Packaging smoke test ---'
@@ -21,4 +27,4 @@ publish: release
 	python -m twine upload dist/*
 
 clean:
-	rm -rf dist/ build/ *.egg-info src/*.egg-info .mypy_cache .ruff_cache .pytest_cache .coverage
+	rm -rf dist/ build/ *.egg-info src/*.egg-info .mypy_cache .ruff_cache .pytest_cache .coverage htmlcov site/

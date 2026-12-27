@@ -50,6 +50,32 @@ class BaseSurrogateModel(nn.Module, ABC):
         """Return (in_dim, out_dim) for serialization / inspection."""
         return self.in_dim, self.out_dim
 
+    def field_grid(self) -> tuple[int, ...] | None:
+        """Grid over which this model's output is a single field, or ``None``.
+
+        Returning a grid declares that ``forward`` emits ``prod(grid)`` values
+        arranged as one field on that grid, which is what makes cross-grid
+        inference possible (see
+        :mod:`flopy_surrogate.core.transfer`).  Returning ``None`` declares the
+        output is a dense vector with no spatial arrangement, so it cannot be
+        resampled onto another discretisation.
+
+        The default is ``None``: an architecture whose head pools globally or
+        projects through a dense layer does **not** produce a field even when
+        ``out_dim`` happens to equal the cell count.  Declaring this
+        explicitly prevents a pooled vector from being silently resampled as
+        though it were spatial.
+
+        Subclasses that do produce a field must override this.
+
+        Returns
+        -------
+        tuple of int or None
+            ``(nrow, ncol)`` for 2-D fields, ``(nlay, nrow, ncol)`` for 3-D
+            fields, or ``None`` for dense outputs.
+        """
+        return None
+
     def architecture_config(self) -> dict:
         """Return a dict of constructor kwargs sufficient to rebuild this model.
 

@@ -68,7 +68,8 @@ class TestCLIEntry:
         """`--version` prints the package version."""
         result = _run_cli("--version")
         assert result.returncode == 0
-        assert "0.5.0" in result.stdout
+        import flopy_surrogate
+        assert flopy_surrogate.__version__ in result.stdout
 
 
 class TestCheckpointRoundtrip:
@@ -97,4 +98,5 @@ class TestCheckpointRoundtrip:
         assert ckpt["out_dim"] == 16
         assert "model_state" in ckpt
         assert "schema_version" in ckpt
-        assert ckpt["version"] == "0.5.0"
+        import flopy_surrogate
+        assert ckpt["version"] == flopy_surrogate.__version__
