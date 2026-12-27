@@ -73,6 +73,69 @@ the file is stable across repeated `md5sum` samples. Verified symptom on the
 1243-line revision: `from flopy_surrogate.core.multiobjective import *` raised
 `AttributeError: module ... has no attribute 'CoupledUncertainty'`.
 
+## Round 2 (2026-12-27) - re-audit of `main` @ `4956236`
+
+Baseline re-measured before any edit: `pytest tests/ -q --cov` 1127 passed,
+2 skipped, 0 failed; coverage 100.00% (4090 statements, 0 miss, `fail_under = 80`);
+`ruff check .` clean; `mypy src` clean over 37 files.
+
+| ID | Priority | Description | Status | Files | Validation |
+|---|---|---|---|---|---|
+| RQ-11 | High | `mkdocs build --strict` fails - CI `docs` job red on `main` | Blocked | none (quarantined) | see blocker below |
+| RQ-12 | Medium | README states 1083 tests / 99% coverage again | Completed | `README.md` | 5 substitutions verified exactly once; measured 1127 passed, 2 skipped, 100% |
+| RQ-13 | Medium | `--timeout=600` documented but `pytest-timeout` undeclared | Completed | `pyproject.toml` | `pytest --timeout=600` collects 3 tests; `dev` extra now declares `pytest-timeout>=2.1`; TOML parses |
+| RQ-14 | Medium | Fresh-clone gate ships unwired - ROADMAP R1.4 claims automation | Completed | `Makefile`, `.github/workflows/ci.yml`, `README.md` | `make -n verify-clone` expands correctly; YAML parses with `fresh-clone` job; gate PASSED in a fresh clone |
+| RQ-15 | Medium | Blanket `exclude_lines` for `def __repr__` claimed to inflate coverage | Withdrawn | none | all 15 `def __repr__` in `src/` carry their own `# pragma: no cover`; the blanket entry is redundant config, not inflation. Removing it would change a reported number, so no edit made |
+| RQ-16 | Low | `release.yml` publish job lacks least-privilege `permissions:` | Recommendation only | none | job authenticates with `TWINE_USERNAME=__token__` + `secrets.PYPI_API_TOKEN`, i.e. classic token upload, so `id-token: write` is not required. GitHub Actions permissions cannot be exercised locally, so an untestable change was not made |
+
+### RQ-11 - mkdocs strict: blocked, with both levers measured
+
+Reproduced faithfully in an isolated venv where `flopy_surrogate` resolves to the
+export (sentinel string injected into a class docstring rendered 2 files in the
+site), and the control build reports `Aborted with 8 warnings in strict mode!`
+from `/tmp/rq5exp/src/flopy_surrogate/core/multiobjective.py`. An earlier
+"clean export passes" reading was an artifact of the `/opt/venv` snapshot masking
+the bracketed literals; that reading is retracted.
+
+All 8 warnings are `mkdocs_autorefs` shortcut-reference misparses of doctest
+expected-output lines (`[0.25]`, `[0.0, 0.5, 1.0]`, `[('conc', 'heads'), ...]`).
+Those lines are executed by `tests/test_doctests.py`, so they are immutable here.
+
+Both toolchain levers were measured against the same export:
+
+| Setting | autorefs | griffe | strict | Parameters | Returns | Examples |
+|---|---|---|---|---|---|---|
+| current (google) | 8 | 0 | fails | 252 | 137 | 132 |
+| `docstring_style: numpy` | 0 | 3 | fails | 0 | 0 | 0 |
+| `docstring_style: auto` | 0 | 3 | fails | 0 | 0 | 28 |
+
+`numpy` and `auto` clear the autorefs warnings but collapse every rendered
+section heading and anchor (Parameters 252 to 0, Returns 137 to 0), and still fail
+strict on 3 griffe warnings from `models/lstm.py:27`, whose non-standard
+`Input :` / `Output:` lines numpydoc reads as signature parameters. Adopting
+either would trade a red gate for a documentation regression, so no config change
+was made. Remaining safe options for a maintainer: type the `Examples` heading via
+mkdocstrings `sections`, normalise the `lstm.py:27` docstring to Google style, or
+narrow the strict scope - each is a documentation-architecture decision, not a bug fix.
+
+### RQ-14 - gate proves it is not decorative
+
+On the dirty working tree the wired target failed in 5 seconds at step 1 and named
+the concurrent author's untracked `src/flopy_surrogate/core/transient.py` - the
+exact RQ-01 failure class the gate exists to catch. Against a fresh clone
+(tracked files only) it completed: build, isolated wheel import with complete
+`__all__`, then `1127 passed, 2 skipped in 122.02s` and
+`PASS: fresh-clone gate (mode=head)`.
+
+## Concurrent-author caveat
+
+`core/inverse.py`, `core/multiobjective.py`, root and `core/__init__.py` carry
+foreign unstaged edits and `core/transient.py`, `tests/test_transient.py` are
+untracked. Excluding the single path `core/transient.py` returns ruff exit 0,
+`mypy src` "no issues found in 37 source files" and 18 doctests passed, which
+attributes every red signal to that in-flight work rather than to these edits.
+None of those paths were modified, staged or committed here.
+
 ## Resumption checklist
 
 1. `git rev-parse --abbrev-ref HEAD` must be `agent/repository-improvements`.

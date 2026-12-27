@@ -1,4 +1,4 @@
-.PHONY: build test release publish clean docs-build docs-serve
+.PHONY: build test verify-clone release publish clean docs-build docs-serve
 
 build:
 	python -m build
@@ -7,6 +7,9 @@ test:
 	ruff check src/ tests/ scripts/ docs/
 	python -m mypy src/ --ignore-missing-imports
 	python -m pytest tests/ -q
+
+verify-clone:
+	bash scripts/verify_fresh_clone.sh --mode head
 
 docs-build:
 	mkdocs build --strict
