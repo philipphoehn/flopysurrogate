@@ -55,6 +55,7 @@ nav:
       - Multi-variable States: tutorials/multi_variable.md
       - Cross-Grid Transfer: tutorials/cross_grid.md
       - Scenario Rollouts: tutorials/scenario.md
+      - Scenario Calibration: tutorials/scenario_calibration.md
       - Inverse Modelling: tutorials/inverse.md
       - Multi-objective Optimisation: tutorials/multi_objective.md
       - Physical Consistency: tutorials/consistency.md

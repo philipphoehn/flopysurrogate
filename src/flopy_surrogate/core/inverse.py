@@ -174,12 +174,19 @@ class Observation:
         to express a measurement uncertainty.  Default ``1.0``.
     name : str, optional
         Human-readable label for reporting.
+    step : int, optional
+        Index of the timestep this observation refers to.  ``None`` marks a
+        snapshot observation, which an :class:`ObservationSet` can address
+        directly.  A non-``None`` step marks a **temporal** observation and
+        must be grouped with ``TransientObservationSet``: a flat set describes
+        one snapshot, so a step on it would be silently ignored.
 
     Raises
     ------
     ValueError
         On an empty name, empty or non-integer indices, mismatched lengths,
-        non-finite values, a non-positive weight or an empty label.
+        non-finite values, a non-positive weight, an empty label, or a step
+        that is not a non-negative integer.
 
     Examples
     --------
@@ -188,6 +195,14 @@ class Observation:
     ('head', 2, 2.0, 'well A')
     >>> Observation("head", [1], [0.5]).label()
     'head[1]'
+    >>> Observation("head", [1], [0.5]).step is None
+    True
+    >>> Observation("head", [1], [0.5], step=3).step
+    3
+    >>> Observation("head", [1], [0.5], step=1.5)
+    Traceback (most recent call last):
+        ...
+    ValueError: Observation 'head': step must be a non-negative integer or None, got 1.5
     """
 
     variable: str
@@ -195,6 +210,7 @@ class Observation:
     values: Sequence[float]
     weight: float = 1.0
     name: str | None = None
+    step: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.variable, str) or not self.variable.strip():
@@ -235,6 +251,26 @@ class Observation:
             )
         object.__setattr__(self, "weight", weight)
 
+        if self.step is not None:
+            # Refused rather than coerced: ``int(1.5)`` would silently become
+            # ``1`` and point the caller at a timestep they never asked for,
+            # which is the same reasoning that rejects a negative index.
+            # ``bool`` is excluded because it is an ``int`` subclass and
+            # ``step=True`` would quietly mean timestep one.
+            if isinstance(self.step, bool) or not isinstance(
+                self.step, (int, np.integer)
+            ):
+                raise ValueError(
+                    f"Observation '{self.variable}': step must be a "
+                    f"non-negative integer or None, got {self.step!r}"
+                )
+            if int(self.step) < 0:
+                raise ValueError(
+                    f"Observation '{self.variable}': step must be a "
+                    f"non-negative integer or None, got {self.step!r}"
+                )
+            object.__setattr__(self, "step", int(self.step))
+
     @property
     def size(self) -> int:
         """Number of measured values in this observation."""
@@ -245,6 +281,25 @@ class Observation:
         if self.name is not None:
             return str(self.name)
         return f"{self.variable}[{self.indices[0]}]"
+
+
+def _observation_entry(entry: Observation) -> dict[str, Any]:
+    """Return the JSON-friendly description of one observation.
+
+    The ``step`` key is **omitted** for a snapshot observation, so a payload
+    written before the time axis existed round-trips byte-for-byte instead of
+    gaining a ``step: null`` field that a strict reader would reject.
+    """
+    payload: dict[str, Any] = {
+        "variable": entry.variable,
+        "indices": list(entry.indices),
+        "values": [float(v) for v in entry.values],
+        "weight": float(entry.weight),
+        "name": entry.name,
+    }
+    if entry.step is not None:
+        payload["step"] = int(entry.step)
+    return payload
 
 
 @dataclass
@@ -279,7 +334,10 @@ class ObservationSet:
     KeyError
         If an observation names a variable the space does not contain.
     ValueError
-        If the set is empty or an index lies outside its variable.
+        If the set is empty, an index lies outside its variable, or an entry
+        carries a ``step``.  A temporal entry belongs in
+        ``TransientObservationSet``, because this class describes one
+        snapshot only.
 
     Examples
     --------
@@ -315,6 +373,16 @@ class ObservationSet:
                     "ObservationSet: expected Observation, got "
                     f"{type(entry).__name__}"
                 )
+
+        temporal = sorted({int(o.step) for o in entries if o.step is not None})
+        if temporal:
+            # A flat set addresses one snapshot, so a step here would be
+            # dropped without changing the residual.  Refusing beats that.
+            raise ValueError(
+                "ObservationSet: it describes a single snapshot, but these "
+                f"observations carry step(s) {temporal}; group them with "
+                "TransientObservationSet instead"
+            )
 
         unknown = sorted({o.variable for o in entries if o.variable not in space})
         if unknown:
@@ -475,16 +543,7 @@ class ObservationSet:
         """Return a JSON-friendly description of the observation set."""
         return {
             "space": self._space.to_dict(),
-            "observations": [
-                {
-                    "variable": entry.variable,
-                    "indices": list(entry.indices),
-                    "values": [float(v) for v in entry.values],
-                    "weight": float(entry.weight),
-                    "name": entry.name,
-                }
-                for entry in self._observations
-            ],
+            "observations": [_observation_entry(entry) for entry in self._observations],
         }
 
     @classmethod
@@ -505,6 +564,7 @@ class ObservationSet:
                     values=list(entry["values"]),
                     weight=entry.get("weight", 1.0),
                     name=entry.get("name"),
+                    step=entry.get("step"),
                 )
                 for entry in payload["observations"]
             ],

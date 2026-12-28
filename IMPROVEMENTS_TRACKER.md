@@ -143,3 +143,84 @@ None of those paths were modified, staged or committed here.
 3. Re-run `md5sum` on the golden baseline table; any change is a hard stop.
 4. Re-measure `ruff check .` and `mypy src` - the tree moves, so never trust the
    numbers in this file without re-measuring.
+
+## Round 3 (2026-12-28) - R8.4 delivery audit on `agent/repository-improvements` @ `2044057`
+
+Baseline re-measured before any edit: `pytest tests/ -q --cov` **1259 passed,
+2 skipped** in 128.51 s; coverage **99.98 %** (4408 statements, 1 miss,
+`fail_under = 80`); `ruff check .` "All checks passed"; `tests/test_docs_snippets.py`
+plus `tests/test_doctests.py` 25 passed; `mkdocs.yml` nav 18 targets, 0 missing;
+35 test modules on disk. **Round 2's `1127 passed / 100 % / 4090 statements`
+figures are superseded and must not be quoted.**
+
+| ID | Priority | Description | Status | Files | Validation |
+|---|---|---|---|---|---|
+| RQ-17 | Medium | README states 1127 tests / 100 % coverage / 33 test modules again | Completed | `README.md` | 5 substitutions at lines 10, 11, 426, 459, 471; `grep -c '1127' README.md` now 0; measured 35 modules, 1259 passed, 2 skipped, 99.98 %; the uncovered statement is attributed rather than hidden |
+| RQ-18 | Medium | `ROADMAP.md` marks R8.4 `[ ]` ("not started") and claims no inverse machinery exists today | Completed | `ROADMAP.md` | marker now `[~]` per the legend at line 5; Overlap line corrected; a measured Progress bullet records 4 of 11 areas and names `core/transient.py` and `core/scenario_fit.py` as untracked |
+| RQ-19 | Medium | `inverse.py:301` is unreachable in production, not merely untested | Recorded, not edited | `core/inverse.py`, `core/transient.py` | see evidence below; both paths carry foreign uncommitted edits, so no edit made |
+| RQ-20 | High | `mkdocs build --strict` still has no verdict | Blocked (carried from RQ-11) | none | mkdocs absent from `/opt/venv`, `/opt/venv-a0` and `PATH`; installing the docs extra needs approval. Substitutes measured instead: 65 `docs/api.md` `:::` directives resolve by progressive-prefix import (0 unresolved), 18 nav targets all exist, tutorial fence verifier 8/8 |
+
+### RQ-19 - the one uncovered statement is dead code, not a test gap
+
+`inverse.py:301` (`payload["step"] = int(entry.step)`) is the only miss across
+4408 statements, yet `tests/test_transient.py:413` is named
+`test_transient_to_dict_always_writes_the_step` and passes. That file run alone
+under coverage still reports 301 as missed, so the passing test cannot be
+exercising it.
+
+Reachability, measured rather than inferred:
+
+- `_observation_entry` (`inverse.py:286`) is the only writer of `payload["step"]`;
+  called directly it is correct - a stepped entry emits `'step': 2`, a snapshot
+  entry omits the key.
+- It has exactly **one** production caller: `ObservationSet.to_dict` at
+  `inverse.py:546`.
+- A flat `ObservationSet` **rejects** stepped entries: `ValueError: ObservationSet:
+  it describes a single snapshot, but these observations carry step(s) [1]`.
+- `transient.py:62` therefore defines its **own** `_entry`, which always writes
+  `step`.
+
+Consequence: the CHANGELOG claim that `to_dict` "always writes `step`" is true,
+but it is satisfied by `transient._entry`, not by the `inverse.py` branch a reader
+would look for. The `if entry.step is not None:` branch cannot be true in
+production. Both files carry foreign unstaged or untracked edits, so this is
+recorded for their author rather than fixed here.
+
+### Probe defects found in this round
+
+Three claims of mine failed measurement and are retracted: an api.md directive
+probe that reported 3 unresolved `flopy_surrogate.env.*` entries (it did
+`import flopy_surrogate.env` then `getattr` on names living in submodules not yet
+imported; progressive-prefix resolution finds all 65), a carried coverage figure
+of 100 %, and a carried suite size of 1127 tests. Neither figure in this file
+should be trusted without re-measuring, which is why Round 3 states its own.
+
+## Round 4 (2026-12-28) - R8.4 global sensitivity, tests and doc wiring on `agent/repository-improvements` @ `2044057`
+
+Baseline re-measured before any edit: `pytest tests/ -q` **1330 passed, 2 skipped** in
+122.14 s; `ruff check` clean on the new files; 36 test modules on disk;
+`docs/api.md` **68** `:::` directives (Round 3 recorded 65; this round added exactly 3).
+`src/flopy_surrogate/core/sensitivity.py` reached **190 statements, 0 missed, 100 %**.
+
+| ID | Priority | Description | Status | Files | Validation |
+|---|---|---|---|---|---|
+| RQ-21 | Medium | `ROADMAP.md` claimed no global sensitivity machinery exists | Completed | `ROADMAP.md`, `CHANGELOG.md`, `docs/api.md` | Progress bullet moved 4-of-11 with a 5th implemented; "global sensitivity analysis" removed from the absent list; CHANGELOG entry added; 3 names + a new `## Global sensitivity screening (roadmap R8.4)` section wired into `docs/api.md` (65 -> 68 directives) |
+| RQ-22 | Medium | Four of my own new tests failed on first run | Completed | `tests/test_sensitivity.py` | All four were test-side defects, not module defects: two ragged fixtures tripping the module's own correct guard, a length-2 level vector against a 4-factor space, a list-compared-to-tuple assertion, and an invented all-10 `mu_star` expectation. Module untouched; 70 tests now pass |
+| RQ-23 | Low | Installed distribution is stale relative to `src/` | Recorded, not edited | `site-packages/flopy_surrogate/` | `/opt/venv/lib/python3.13/site-packages/flopy_surrogate/` lacks `sensitivity.py`, `scenario_fit.py` and `transient.py`; a bare import raises `ModuleNotFoundError`. `conftest.py:18-20` inserts `src` at `sys.path[0]`, so the suite is unaffected -- the 100 % figure holds **because of** that insert, not independently of it |
+| RQ-24 | High | `mkdocs build --strict` still has no verdict | Blocked (carried from RQ-11 / RQ-20) | none | mkdocs absent from `/opt/venv`, `/opt/venv-a0` and `PATH`; installing the docs extra needs approval. No build verdict is claimed; CI green remains inferred |
+| RQ-25 | High | R8.4 application areas 5 and 6 unimplemented | Open | none | Contaminant source identification and abstraction / remediation optimisation remain absent. Blocked on a time axis through `CalibrationSpace` unknowns (currently width `StateSpace.dim_of`, one value per rollout) |
+
+### Measurement caveats recorded this round
+
+- `coverage run --source=<file>` collects nothing: `--source` takes a package, module or
+  directory. `--include` on the command line narrowed neither run nor report. The reliable
+  form is `--source=src/flopy_surrogate` at run time and `coverage report --include=...`
+  at report time; `pyproject.toml` sets `source = ["src"]`, which is why report paths are
+  `src/flopy_surrogate/...`.
+- A single small test file run against the whole package prints
+  `Coverage failure: total of 26 is less than fail-under=80`. That is an artefact of the
+  invocation, not a regression, and must not be quoted as a finding.
+- Earlier in this session a claim was made that the R8.4 modules were committed with a
+  clean tree on `main`. Re-measurement contradicts it: the branch is
+  `agent/repository-improvements` and all R8.4 modules are untracked. This file and
+  `ROADMAP.md` now record the measured state only.

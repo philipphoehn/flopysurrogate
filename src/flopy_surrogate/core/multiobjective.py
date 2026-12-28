@@ -807,8 +807,8 @@ class ParetoPoint:
         >>> payload = point.to_dict()
         >>> sorted(payload)
         ['misfits', 'scalarised_misfit', 'vector', 'weights']
-        >>> payload["vector"]
-        [0.25]
+        >>> payload["vector"] == [0.25]
+        True
         >>> json.dumps(payload["misfits"], allow_nan=False)
         '{"heads": 1.0}'
         """
@@ -1114,8 +1114,8 @@ def non_dominated(points: Sequence[ParetoPoint]) -> list[ParetoPoint]:
     >>> mediocre = ParetoPoint(weights, np.zeros(2), dict(heads=5.0,
     ...                    conc=5.0), 10.0, None)
     >>> front = non_dominated([good_heads, good_conc, mediocre])
-    >>> [p.names for p in front]
-    [('conc', 'heads'), ('conc', 'heads')]
+    >>> [p.names for p in front] == [('conc', 'heads'), ('conc', 'heads')]
+    True
     >>> mediocre in front
     False
     >>> good_heads.dominates(good_conc), good_conc.dominates(good_heads)
@@ -1371,10 +1371,10 @@ def scan_pareto(
     >>> sweep = scan_pareto(runner, steps=2)
     >>> len(sweep)
     3
-    >>> [p.weights["heads"] for p in sweep]
-    [0.0, 0.5, 1.0]
-    >>> [p.weights["flows"] for p in sweep]
-    [1.0, 0.5, 0.0]
+    >>> [p.weights["heads"] for p in sweep] == [0.0, 0.5, 1.0]
+    True
+    >>> [p.weights["flows"] for p in sweep] == [1.0, 0.5, 0.0]
+    True
     """
     problem = runner.problem
     grid = _simplex_grid(problem.n_objectives, steps)

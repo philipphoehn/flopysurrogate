@@ -54,7 +54,17 @@ from flopy_surrogate.core.scenario import (
     classify_regime,
     rollout,
 )
+from flopy_surrogate.core.scenario_fit import (
+    ScenarioCalibrationResult,
+    ScenarioCalibrator,
+    calibrate_scenario,
+)
 from flopy_surrogate.core.select import select_surrogate
+from flopy_surrogate.core.sensitivity import (
+    GlobalSensitivityAnalyzer,
+    GlobalSensitivityResult,
+    sensitivity_morris,
+)
 from flopy_surrogate.core.state import (
     MultiVariableState,
     StateSpace,
@@ -67,6 +77,7 @@ from flopy_surrogate.core.transfer import (
     predict_on_grid,
     resample_state,
 )
+from flopy_surrogate.core.transient import TransientObservationSet
 
 __all__ = [
     "EnsembleSurrogate",
@@ -101,12 +112,17 @@ __all__ = [
     # roadmap R8.4 -- inverse modelling, optimisation and uncertainty quantification
     "Observation",
     "ObservationSet",
+    "TransientObservationSet",
     "FreeParameter",
     "CalibrationSpace",
     "CalibrationResult",
     "Calibrator",
     "PredictionUncertainty",
     "calibrate",
+    # roadmap R8.4 (scenario tier) -- calibrate forcing through a rollout
+    "ScenarioCalibrator",
+    "ScenarioCalibrationResult",
+    "calibrate_scenario",
     # roadmap R8.4 (long-term tier) -- multi-objective optimisation and
     # coupled-variable uncertainty propagation
     "Objective",
@@ -120,6 +136,10 @@ __all__ = [
     "predict_per_variable",
     "propagate_coupled",
     "scan_pareto",
+    # roadmap R8.4 (long-term tier) -- global sensitivity screening
+    "GlobalSensitivityAnalyzer",
+    "GlobalSensitivityResult",
+    "sensitivity_morris",
     # roadmap R8.5 -- physical consistency and scientific validation
     "CHECK_PASSED",
     "CHECK_FAILED",

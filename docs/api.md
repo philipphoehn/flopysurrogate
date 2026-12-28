@@ -35,6 +35,7 @@ Complete reference for all public modules in `flopy_surrogate`.
         - REGIME_MIXED
         - Observation
         - ObservationSet
+        - TransientObservationSet
         - FreeParameter
         - CalibrationSpace
         - CalibrationResult
@@ -50,6 +51,12 @@ Complete reference for all public modules in `flopy_surrogate`.
         - non_dominated
         - scan_pareto
         - propagate_coupled
+        - GlobalSensitivityAnalyzer
+        - GlobalSensitivityResult
+        - sensitivity_morris
+        - ScenarioCalibrator
+        - ScenarioCalibrationResult
+        - calibrate_scenario
         - CHECK_PASSED
         - CHECK_FAILED
         - CHECK_UNASSESSED
@@ -291,6 +298,37 @@ Complete reference for all public modules in `flopy_surrogate`.
 
 ::: flopy_surrogate.core.inverse.calibrate
 
+## Observation time axis (roadmap R8.4)
+
+A flat :class:`~flopy_surrogate.core.inverse.ObservationSet` addresses one
+snapshot, so a monitoring-well series cannot be expressed as one. The time axis
+re-uses the same snapshot type per step rather than inventing a second objective.
+
+### TransientObservationSet
+
+::: flopy_surrogate.core.transient.TransientObservationSet
+
+## Scenario calibration (roadmap R8.4)
+
+Fitting prescribed forcing to a monitoring-well time series. The calibrator
+rolls the surrogate out under a candidate schedule and compares every
+observed step, so an unknown acts through the forcing rather than on a
+single snapshot. The unknown is applied to the initial state's parameter
+rows as well as to every schedule row, because `rollout` predicts step 0
+from `initial_state` and would otherwise give it zero sensitivity.
+
+### ScenarioCalibrator
+
+::: flopy_surrogate.core.scenario_fit.ScenarioCalibrator
+
+### ScenarioCalibrationResult
+
+::: flopy_surrogate.core.scenario_fit.ScenarioCalibrationResult
+
+### calibrate_scenario
+
+::: flopy_surrogate.core.scenario_fit.calibrate_scenario
+
 ## Multi-objective optimisation (roadmap R8.4)
 
 Several named objectives share one state space. Scalarisation picks the
@@ -334,7 +372,30 @@ treating correlated unknowns as independent.
 
 ::: flopy_surrogate.core.multiobjective.propagate_coupled
 
-## Physical consistency and validation (roadmap R8.5)
+## Global sensitivity screening (roadmap R8.4)
+
+The sampler below answers a different question from calibration: not "what
+parameter values fit?" but "which parameters does this response depend on at
+all?" It screens every unknown so that expensive calibration is spent on the
+factors that move the output.
+
+The implementation is a dependency-free Morris elementary-effects sampler over
+the shared `CalibrationSpace`. Effects are measured in normalised units, so
+two factors with different physical ranges are directly comparable, and every
+sample is placed on a grid inside the declared bounds.
+
+### GlobalSensitivityAnalyzer
+
+::: flopy_surrogate.core.sensitivity.GlobalSensitivityAnalyzer
+
+### GlobalSensitivityResult
+
+::: flopy_surrogate.core.sensitivity.GlobalSensitivityResult
+
+### sensitivity_morris
+
+::: flopy_surrogate.core.sensitivity.sensitivity_morris
+
 
 The checks below measure a declared physical property and report what they
 measured. They never invent a threshold: a tolerance is always supplied by the

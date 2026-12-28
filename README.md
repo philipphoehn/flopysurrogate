@@ -7,8 +7,8 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://docs.astral.sh/ruff/)
-[![Tests](https://img.shields.io/badge/tests-1127%20passed-brightgreen.svg)](#testing)
-[![Coverage](https://img.shields.io/badge/coverage-100%25%20statements-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1259%20passed-brightgreen.svg)](#testing)
+[![Coverage](https://img.shields.io/badge/coverage-99.98%25%20statements-brightgreen.svg)](#testing)
 
 Train a compact surrogate that maps groundwater parameters and the current head field to the next head field, then **rebase it against the real MODFLOW solution** every *k* steps — or adaptively, when the surrogate's own uncertainty crosses a threshold. The result is a simulator that stays fast over long horizons without accumulating unbounded error.
 
@@ -423,7 +423,7 @@ src/flopy_surrogate/
 examples/                    example scripts + 7 explanatory notebooks
 docs/                        mkdocs site: index, api reference, tutorials
 scripts/                     benchmark and profiling scripts, verify_fresh_clone.sh
-tests/                        33 test modules, 1127 tests
+tests/                        35 test modules, 1259 tests
 .github/workflows/            ci.yml, release.yml
 ```
 
@@ -456,7 +456,7 @@ Execution evidence lives in [`examples/notebooks/VALIDATION.md`](examples/notebo
 
 | Command | What it verifies |
 |---|---|
-| `pytest -q` | Full suite (1127 tests) with coverage of `src/` |
+| `pytest -q` | Full suite (1259 tests) with coverage of `src/` |
 | `pytest tests/test_cli_e2e.py -q` | End-to-end CLI behaviour |
 | `pytest tests/test_fno_scalability.py -q` | FNO scaling (GPU job in CI is manual, self-hosted) |
 | `make test` | `ruff check`, `mypy src`, then `pytest tests/ -q` |
@@ -468,7 +468,7 @@ Execution evidence lives in [`examples/notebooks/VALIDATION.md`](examples/notebo
 
 CI (`.github/workflows/ci.yml`) runs **lint** (ruff + mypy), **tests** on Python 3.10–3.13 with a coverage XML artifact, a **packaging smoke test**, a **fresh-clone gate**, and an opt-in **GPU smoke test** (`workflow_dispatch`, self-hosted runner). `.github/workflows/release.yml` builds and attaches artifacts on `v*` tags.
 
-Coverage is configured in `pyproject.toml` (`[tool.coverage.report]`, currently `fail_under = 80`). Local runs currently measure **1127 passed, 2 skipped, 100% statement coverage of `src/`**.
+Coverage is configured in `pyproject.toml` (`[tool.coverage.report]`, currently `fail_under = 80`). Local runs on 2026-12-28 measured **1259 passed, 2 skipped** with **99.98 % statement coverage of `src/`** (4408 statements, 1 uncovered). The single uncovered statement lies in uncommitted in-flight work; a clean checkout of the last commit has not been re-measured here.
 
 ## Extending
 
