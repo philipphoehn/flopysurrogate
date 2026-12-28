@@ -102,8 +102,13 @@ For the cheapest uncertainty estimates, wrap your model in `EnsembleSurrogate`:
 ```python
 from flopy_surrogate import EnsembleSurrogate
 
-base = MLPHeadPredictor(in_dim=100, out_dim=100, hidden_dims=(128, 128))
-ensemble = EnsembleSurrogate(base, n_members=5)
+ensemble = EnsembleSurrogate(
+    model_cls=MLPHeadPredictor,
+    in_dim=100,
+    out_dim=100,
+    n_models=5,
+    hidden_dims=(128, 128),
+)
 
 adaptive_sim = AdaptiveRebaseSimulator(
     model=ensemble,
@@ -122,3 +127,25 @@ The ensemble's native `predict_with_uncertainty()` is used directly, so no extra
 | MODFLOW calls in 50 steps | 5 | Typically 2–4 |
 | Max gap between rebases | 10 steps | 20 steps (hard cap) |
 | Behaviour | Uniform | Responds to model confidence |
+
+## Relationship to state injection
+
+Rebasing and state injection are **different operations acting in opposite
+directions**, and conflating them produces the wrong design.
+
+| | Rebase (this page) | State injection |
+|---|---|---|
+| Direction | surrogate ← truth | solver ← external state |
+| Object moved | the PyTorch state tensor | the MODFLOW initial condition |
+| Purpose | correct accumulated drift | seed the solver from a chosen state |
+| Touches MODFLOW state? | no | yes, via `IC6` |
+
+`AdaptiveRebaseSimulator` replaces its state tensor with what the environment
+returned. MODFLOW is never told anything about that tensor; it keeps solving its
+own trajectory from period 1 on every call.
+
+Injection only has physical meaning for a **genuinely transient model** — one
+that writes a MODFLOW 6 `STO` package. The measured evidence, the absence of any
+restart mechanism in MODFLOW 6 6.8.2, and the prerequisites this imposes on
+`MF6FileEnv` are documented in
+[Transient Models and State Injection](../transient_state_injection.md).

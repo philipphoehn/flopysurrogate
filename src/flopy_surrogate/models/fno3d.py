@@ -209,6 +209,137 @@ class FNO3DHeadPredictor(BaseSurrogateModel):
         cfg["width"] = self.width
         return cfg
 
+    def field_grid(self) -> tuple[int, int, int]:
+        """Output is a single field on the ``(nlayer, nrow, ncol)`` grid.
+
+        The projection is a 1x1x1 convolution over the feature volume, so
+        every output cell is one grid cell.  This class never pools spatially,
+        which is what makes :meth:`forward_at_grid` meaningful.
+
+        Examples
+        --------
+        >>> m = FNO3DHeadPredictor(in_dim=32, out_dim=32, nlayer=2, nrow=4,
+        ...                        ncol=4, modes=2)
+        >>> m.field_grid()
+        (2, 4, 4)
+        """
+        return (self.nlayer, self.nrow, self.ncol)
+
+    def native_grid(self) -> tuple[int, int, int]:
+        """Return the grid this model was built for as ``(nlayer, nrow, ncol)``.
+
+        Examples
+        --------
+        >>> m = FNO3DHeadPredictor(in_dim=32, out_dim=32, nlayer=2, nrow=4,
+        ...                        ncol=4, modes=2)
+        >>> m.native_grid()
+        (2, 4, 4)
+        """
+        return (self.nlayer, self.nrow, self.ncol)
+
+    def min_grid(self) -> tuple[int, int, int]:
+        """Conservative smallest grid the retained spectral modes can serve.
+
+        ``SpectralConv3d`` slices the real FFT as ``[:m1, :m2, :m3]`` where all
+        three equal the construction ``modes`` value (3-D modes are *not*
+        clamped, unlike the 2-D model).  A target grid is safely servable when
+        ``nlayer >= modes``, ``nrow >= modes`` and ``ncol // 2 + 1 >= modes``.
+        This is a guard, not an exact boundary: smaller grids may still run
+        because size-one axes broadcast, but the result is not meaningful.
+
+        Examples
+        --------
+        >>> m = FNO3DHeadPredictor(in_dim=32, out_dim=32, nlayer=2, nrow=4,
+        ...                        ncol=4, modes=2)
+        >>> m.min_grid()
+        (2, 2, 2)
+        """
+        conv = self.spectral_convs[0] if len(self.spectral_convs) else None
+        m1 = getattr(conv, "modes1", 0) or 0
+        m2 = getattr(conv, "modes2", 0) or 0
+        m3 = getattr(conv, "modes3", 0) or 0
+        ncol_min = max(1, 2 * (m3 - 1)) if m3 > 1 else 1
+        return (max(1, m1), max(1, m2), ncol_min)
+
+    def forward_at_grid(
+        self, x: torch.Tensor, nlayer: int, nrow: int, ncol: int
+    ) -> torch.Tensor:
+        """Evaluate the operator on an arbitrary target grid.
+
+        The 3-D spectral convolution allocates its output from the *input*
+        shape and the lifting, pointwise and projection layers are 1x1x1
+        convolutions, so none of them depend on the construction grid.  This
+        method skips the fixed reshape in :meth:`forward` and uses the target
+        grid directly.
+
+        The input must already be expressed on the target grid; no
+        interpolation happens inside the network.
+
+        Parameters
+        ----------
+        x : torch.Tensor
+            Batch of fields on the target grid, shape ``(B, nlayer*nrow*ncol)``.
+        nlayer, nrow, ncol : int
+            Target grid dimensions.
+
+        Returns
+        -------
+        torch.Tensor
+            Fields on the target grid, shape ``(B, nlayer * nrow * ncol)``.
+
+        Raises
+        ------
+        ValueError
+            If the model is not field-sized, the input length does not match
+            the target grid, or the grid is below the retained modes.
+
+        Examples
+        --------
+        >>> m = FNO3DHeadPredictor(in_dim=32, out_dim=32, nlayer=2, nrow=4,
+        ...                        ncol=4, modes=2, layers=1, width=8)
+        >>> m.forward_at_grid(torch.zeros(1, 128), 2, 8, 8).shape
+        torch.Size([1, 128])
+        >>> m.forward_at_grid(torch.zeros(1, 32), 2, 4, 4).shape
+        torch.Size([1, 32])
+        """
+        nlayer = int(nlayer)
+        nrow = int(nrow)
+        ncol = int(ncol)
+        if nlayer <= 0 or nrow <= 0 or ncol <= 0:
+            raise ValueError(
+                f"target grid must be positive, got {nlayer}x{nrow}x{ncol}"
+            )
+
+        native = self.nlayer * self.nrow * self.ncol
+        if self.in_dim != native or self.out_dim != native:
+            raise ValueError(
+                "forward_at_grid supports field-sized models only "
+                f"(in_dim == out_dim == nlayer * nrow * ncol); got in_dim="
+                f"{self.in_dim}, out_dim={self.out_dim}"
+            )
+        if x.shape[-1] != nlayer * nrow * ncol:
+            raise ValueError(
+                f"input has {x.shape[-1]} features but target grid "
+                f"{nlayer}x{nrow}x{ncol} needs {nlayer * nrow * ncol}"
+            )
+
+        min_d, min_r, min_c = self.min_grid()
+        if nlayer < min_d or nrow < min_r or ncol < min_c:
+            raise ValueError(
+                f"target grid {nlayer}x{nrow}x{ncol} is below the minimum "
+                f"{min_d}x{min_r}x{min_c} supported by {self.modes} retained "
+                f"spectral modes"
+            )
+
+        B = x.shape[0]
+        y = x.reshape(B, 1, nlayer, nrow, ncol)
+        y = self.lift(y)
+        for spec, pw in zip(self.spectral_convs, self.pointwise_convs):
+            y = y + spec(y) + pw(y)
+            y = F.gelu(y)
+        y = self.proj(y)
+        return y.flatten(1)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Map input state to output head field.
 

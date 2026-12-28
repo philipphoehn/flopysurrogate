@@ -24,9 +24,12 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
-    "ruff>=0.1",
+    "ruff>=0.4",
     "mypy>=1.5",
-    "pytest-cov>=7.0",
+    "pytest-cov>=4",
+    "pytest-timeout>=2.1",
+    "build>=1.0",
+    "twine>=4",
 ]
 docs = [
     "mkdocs>=1.5",
@@ -40,7 +43,6 @@ flopy-surrogate = "flopy_surrogate.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/philipphoehn/FloPySurrogate"
-Documentation = "https://github.com/philipphoehn/FloPySurrogate#readme"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -58,6 +60,9 @@ select = ["E", "F", "I", "W"]
 [tool.ruff.lint.per-file-ignores]
 # notebook setup cells import for interactive use; cells are linted in isolation
 "*.ipynb" = ["F401", "F811", "F821", "I001", "E402", "E702", "E501", "F541"]
+# coverage scavenger test file imports each module next to the banner-commented
+# section that exercises it, so imports are intentionally not at the top
+"tests/test_coverage_100.py" = ["E402"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flopy_surrogate.__version__"}
@@ -88,7 +93,7 @@ exclude_lines = [
     "if __name__ == \"__main__\"",
     "def __repr__",
     "raise NotImplementedError",
-    "...",
+
 ]
 
 [tool.coverage.html]
