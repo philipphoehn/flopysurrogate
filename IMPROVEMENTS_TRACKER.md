@@ -224,3 +224,42 @@ Baseline re-measured before any edit: `pytest tests/ -q` **1330 passed, 2 skippe
   clean tree on `main`. Re-measurement contradicts it: the branch is
   `agent/repository-improvements` and all R8.4 modules are untracked. This file and
   `ROADMAP.md` now record the measured state only.
+
+## Round 5 (2026-12-29) - mypy, strict docs and badge drift closed on `89e50f9` plus delta
+
+Baseline re-measured before any edit on `89e50f9`: `pytest tests/ -q --cov=flopy_surrogate`
+**1330 passed, 2 skipped** in 142.7 s; `ruff check` clean; `mypy src` **2 errors**;
+`mkdocs build --strict` **2 warnings** - the first real verdict this file has had.
+
+| ID | Priority | Description | Status | Files | Validation |
+|---|---|---|---|---|---|
+| RQ-26 | High | RQ-24 recorded 'no build verdict, mkdocs absent' | Completed | isolated venv | mkdocs 1.6.1, mkdocstrings 1.0.8, mkdocstrings-python 2.0.12, mkdocs-autorefs 1.4.5 installed outside the repo and used only for this gate; the verdict below replaces the 'inferred green' |
+| RQ-27 | High | `mypy src` regressed with 2 `arg-type` errors on `89e50f9` | Completed | `src/flopy_surrogate/core/transient.py` | `Observation.step` is `int | None` (`core/inverse.py:213`); `int(entry.step)` was unguarded at line 76 and line 176. The encoder now documents the constructor invariant; the grouping loop folds the stepless scan and the grouping into one narrowing pass with the message preserved. `mypy src`: **no issues in 40 source files** |
+| RQ-28 | High | RQ-11 strict-docs failure - real cause found and fixed | Completed | `src/flopy_surrogate/core/sensitivity.py` | 2 warnings, both `Could not find cross-reference target '0'`, from `core/sensitivity.py:143`. `>>> result.ranking[0][0]` presents an adjacent bracket pair, which Markdown reads as a reference link. Split into `>>> top_pair = result.ranking[0]` plus `>>> top_pair[0]`, same asserted `'k[0]'`. `mkdocs build --strict`: **exit 0, 0 warnings** |
+| RQ-29 | Medium | Hardcoded metric badges - fourth occurrence (152, 392, 99.98/100, 1259) | Completed | `README.md`, `examples/complex_2d_100x100.ipynb`, `tests/test_badge_consistency.py` | Count badges deleted, live CI badge linked (HTTP 200 verified before committing); the notebook edit is surgical at `0/2` lines and `nbformat.validate` passes; guard test **5 passed** |
+| RQ-30 | Medium | `Documentation` URL in `pyproject.toml` points at a project that does not exist | Completed | `pyproject.toml` | Read the Docs API v2 returns 404 for both plausible slugs; line removed, `tomllib` re-parsed to confirm `[project.urls]` is still valid |
+| RQ-31 | Low | Release workflow had no job-level `permissions:` | Completed | `.github/workflows/release.yml` | `permissions: contents: read` on the `release` job; YAML re-parsed. The publish step uses classic token auth, so no contents write is needed |
+
+### Correction to the Round 3 evidence chain
+
+Round 3 reported 8 strict-docs warnings attributed to `core/multiobjective.py`, and several
+comparison runs were built on that claim. Those runs are worthless and are retracted here.
+The investigation used an editable install that resolved `flopy_surrogate` to an older
+worktree whose tree predates `core/transient.py`; every one of those builds aborted at
+`docs/api.md` with a `BuildError` before rendering any docstring, so any two runs looked
+identical. This round's verdicts were taken only after `flopy_surrogate.__file__` and
+`flopy_surrogate.core.transient.__file__` were printed and pointed at the tree under test.
+A build that aborts early proves nothing about the pages it never rendered.
+
+### Residual risk recorded, not resolved
+
+- `pyproject.toml` declares the docs extra with lower bounds (`mkdocs>=1.5`,
+  `mkdocstrings[python]>=0.21`), while this verdict was produced on mkdocs 1.6.1 /
+  mkdocstrings-python 2.0.12. A newer resolution on CI is not excluded, and only a CI run
+  shows it.
+- Python 3.10 and 3.11 do not exist in this container, so the suite ran on 3.13 only.
+- `gh run view --log-failed` for the last `main` run returns `log not found`, so the red
+  legs on `origin/main` stay unattributable rather than guessed at.
+- Both source fixes touch `core/sensitivity.py` and `core/transient.py`, which exist only
+  on `89e50f9`: no ref other than that commit carries them, so publishing this delta also
+  publishes those four unpushed commits.

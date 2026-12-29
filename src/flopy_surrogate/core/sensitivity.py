@@ -140,7 +140,8 @@ class GlobalSensitivityResult:
     >>> rebuilt = GlobalSensitivityResult.from_dict(result.to_dict())
     >>> rebuilt.names == result.names and rebuilt.seed == result.seed
     True
-    >>> result.ranking[0][0]
+    >>> top_pair = result.ranking[0]
+    >>> top_pair[0]
     'k[0]'
     """
 

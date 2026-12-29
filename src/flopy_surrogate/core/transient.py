@@ -47,7 +47,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -73,7 +73,9 @@ def _entry(entry: Observation) -> dict[str, Any]:
         "values": [float(value) for value in entry.values],
         "weight": float(entry.weight),
         "name": entry.name,
-        "step": int(entry.step),
+        # ``__init__`` refuses every entry without a step, so the field is
+        # always present when this encoder runs.
+        "step": cast(int, entry.step),
     }
 
 
@@ -159,22 +161,22 @@ class TransientObservationSet:
                     f"{type(entry).__name__}"
                 )
 
-        stepless = sorted(
-            entry.label() for entry in entries if entry.step is None
-        )
-        if stepless:
-            # A snapshot observation here would be indistinguishable from a
-            # temporal one once grouped, so it is refused at construction
-            # rather than silently given step zero.
-            raise ValueError(
-                "TransientObservationSet: every observation needs a step, but "
-                f"{stepless} carry none"
-            )
-
         groups: dict[int, list[Observation]] = {}
+        stepless: list[str] = []
         for entry in entries:
+            if entry.step is None:
+                # A snapshot observation here would be indistinguishable from
+                # a temporal one once grouped, so it is refused at
+                # construction rather than silently given step zero.
+                stepless.append(entry.label())
+                continue
             groups.setdefault(int(entry.step), []).append(
                 replace(entry, step=None)
+            )
+        if stepless:
+            raise ValueError(
+                "TransientObservationSet: every observation needs a step, but "
+                f"{sorted(stepless)} carry none"
             )
 
         steps = sorted(groups)

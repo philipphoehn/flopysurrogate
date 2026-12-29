@@ -7,8 +7,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://docs.astral.sh/ruff/)
-[![Tests](https://img.shields.io/badge/tests-1259%20passed-brightgreen.svg)](#testing)
-[![Coverage](https://img.shields.io/badge/coverage-99.98%25%20statements-brightgreen.svg)](#testing)
+[![CI](https://github.com/philipphoehn/FloPySurrogate/actions/workflows/ci.yml/badge.svg)](https://github.com/philipphoehn/FloPySurrogate/actions/workflows/ci.yml)
 
 Train a compact surrogate that maps groundwater parameters and the current head field to the next head field, then **rebase it against the real MODFLOW solution** every *k* steps — or adaptively, when the surrogate's own uncertainty crosses a threshold. The result is a simulator that stays fast over long horizons without accumulating unbounded error.
 

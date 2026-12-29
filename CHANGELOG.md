@@ -103,6 +103,10 @@
 - Broken doctest examples in `src/flopy_surrogate/__init__.py` and `src/flopy_surrogate/core/ensemble.py` (undefined names, and a quick start whose tensor dimensions could never run).
 - Incorrect API usage in tutorial prose (`budget=` → `budget_params`, `LSTMSurrogate(in_dim=)` → `input_size`, `EnsembleSurrogate(n_members=)` → `n_models=`).
 
+- Two `mypy` `arg-type` errors in `src/flopy_surrogate/core/transient.py`: `Observation.step` is `int | None`, so `int(entry.step)` was unguarded both in the payload encoder and in the grouping loop. Both sites now narrow explicitly -- the encoder documents the constructor invariant, and the grouping loop folds the stepless check and the grouping into a single pass, preserving the refusal message verbatim.
+- `mkdocs build --strict` now exits 0. `src/flopy_surrogate/core/sensitivity.py` wrote `>>> result.ranking[0][0]`, whose adjacent bracket pair Markdown reads as a reference link with target `0`; `mkdocs-autorefs` then warned twice about the missing target. The example is split into two statements asserting the same output, so the assertion is unchanged in strength.
+- Repository metadata: the `Documentation` URL in `pyproject.toml` pointed at a Read the Docs project that has never been created and 404s for every reader; the hand-typed `tests-<N> passed` and `coverage-<N>%` badges in `README.md` and `examples/complex_2d_100x100.ipynb` are replaced by the live CI badge; the release workflow declares `permissions: contents: read`; `tests/test_badge_consistency.py` now guards all three defect classes.
+
 ## [0.5.1] - 2026-12-09
 ### Changed
 - All 7 example notebooks re-trained on real MODFLOW 6 head fields (20×20 aquifer, two pumping wells, river boundaries, log-normal K) and shipped with trained models - evidence in `examples/notebooks/VALIDATION.md`
