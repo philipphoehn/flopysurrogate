@@ -60,7 +60,7 @@ METRIC_LABELS = frozenset(
 )
 
 # Links that no publishing service in this repository backs.
-UNPUBLISHED_LINKS = ("codecov.io/gh/", "flopy-surrogate.readthedocs.io")
+UNPUBLISHED_LINKS = ("codecov.io/gh/",)
 
 
 def _scan_files() -> list[Path]:
