@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 400" width="620" height="400"
+     role="img" aria-label="FloPySurrogate: fast surrogate model with periodic MODFLOW rebase">
+  <title>FloPySurrogate Architecture</title>
+  <desc>Surrogate neural network, MODFLOW ground truth, and trainer with drift-correction plot showing periodic rebase mechanism.</desc>
+
+  <!-- Title -->
+  <text x="310" y="24" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700" fill="#1E293B">FloPySurrogate</text>
+  <text x="310" y="40" text-anchor="middle" font-family="system-ui" font-size="10" fill="#64748B">surrogate-accelerated groundwater simulation</text>
+
+  <!-- === Component cards === -->
+
+  <!-- Surrogate -->
+  <rect x="25" y="56" width="165" height="68" rx="8" fill="white" stroke="#64748B" stroke-width="1.5"/>
+  <g transform="translate(55,80)">
+    <circle cx="0" cy="-8" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <circle cx="0" cy="8" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <circle cx="12" cy="-4" r="2" fill="#2563EB" opacity="0.25"/>
+    <circle cx="12" cy="4" r="2" fill="#2563EB" opacity="0.25"/>
+    <circle cx="24" cy="-8" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <circle cx="24" cy="0" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <circle cx="24" cy="8" r="2.5" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+    <line x1="2.5" y1="-8" x2="10" y2="-4" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="2.5" y1="0" x2="10" y2="-4" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="2.5" y1="0" x2="10" y2="4" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="2.5" y1="8" x2="10" y2="4" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="14" y1="-4" x2="22" y2="-8" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="14" y1="-4" x2="22" y2="0" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="14" y1="4" x2="22" y2="0" stroke="#93C5FD" stroke-width="0.7"/>
+    <line x1="14" y1="4" x2="22" y2="8" stroke="#93C5FD" stroke-width="0.7"/>
+  </g>
+  <text x="112" y="96" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#1E293B">Surrogate</text>
+  <text x="112" y="112" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">nn.Module · ~10 ms/step</text>
+
+  <!-- Speedup badge -->
+  <line x1="193" y1="90" x2="222" y2="90" stroke="#2563EB" stroke-width="2"/>
+  <polygon points="225,86 225,94 233,90" fill="#2563EB"/>
+  <rect x="195" y="68" width="38" height="15" rx="7" fill="#2563EB"/>
+  <text x="214" y="79" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="700" fill="white">2,000×</text>
+
+  <!-- MODFLOW -->
+  <rect x="238" y="56" width="165" height="68" rx="8" fill="white" stroke="#64748B" stroke-width="1.5"/>
+  <g transform="translate(275,78)">
+    <rect x="0" y="-12" width="30" height="5" rx="1" fill="#D1FAE5"/>
+    <rect x="0" y="-6" width="30" height="6" rx="1" fill="#FCD34D"/>
+    <rect x="0" y="1" width="30" height="6" rx="1" fill="#D97706"/>
+    <path d="M3,-9 Q10,-12 15,-9 Q20,-6 27,-9" fill="none" stroke="#2563EB" stroke-width="1"/>
+    <line x1="15" y1="-12" x2="15" y2="7" stroke="#1E293B" stroke-width="1.5"/>
+    <circle cx="15" cy="8" r="2" fill="#1E293B"/>
+  </g>
+  <text x="320" y="96" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#1E293B">MODFLOW</text>
+  <text x="320" y="112" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">ground truth · ~5.5 h/step</text>
+
+  <!-- Trainer -->
+  <rect x="433" y="56" width="165" height="68" rx="8" fill="white" stroke="#64748B" stroke-width="1.5"/>
+  <g transform="translate(470,80)">
+    <path d="M0,-10 C4,-10 7,-2 11,0 C15,2 19,1 23,3 C27,5 30,7 32,9" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="32" cy="9" r="2" fill="#F59E0B"/>
+    <line x1="0" y1="12" x2="32" y2="12" stroke="#E2E8F0" stroke-width="1"/>
+  </g>
+  <text x="515" y="96" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#1E293B">Trainer</text>
+  <text x="515" y="112" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">Adam · early stop</text>
+
+  <!-- === Drift-correction plot (hero) === -->
+  <rect x="50" y="138" width="535" height="168" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="315" y="155" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#475569">Drift &amp; correction</text>
+
+  <!-- Axes -->
+  <line x1="75" y1="168" x2="75" y2="292" stroke="#1E293B" stroke-width="1.5"/>
+  <polygon points="75,165 72,171 78,171" fill="#1E293B"/>
+  <line x1="75" y1="292" x2="565" y2="292" stroke="#1E293B" stroke-width="1.5"/>
+  <polygon points="568,292 562,289 562,295" fill="#1E293B"/>
+
+  <!-- Axis labels -->
+  <text x="315" y="308" text-anchor="middle" font-family="system-ui" font-size="10" fill="#64748B">time step</text>
+  <text x="52" y="232" text-anchor="middle" font-family="system-ui" font-size="10" fill="#64748B" transform="rotate(-90,52,232)">head</text>
+
+  <!-- True solution (dashed) -->
+  <line x1="85" y1="200" x2="555" y2="200" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="558" y="198" font-family="system-ui" font-size="9" fill="#64748B">true</text>
+
+  <!-- Surrogate drift path -->
+  <path d="M90,200 C110,202 130,230 150,248 L150,200 C170,202 190,238 210,252 L210,200 C230,202 250,235 270,250 L270,200 C290,202 310,240 330,255 L330,200 C350,202 370,238 390,252 L390,200 C410,202 430,242 450,258 L450,200 C470,202 490,235 510,248 L510,200 C530,202 540,230 550,242"
+        fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Rebase markers -->
+  <circle cx="150" cy="200" r="4" fill="#10B981"/>
+  <circle cx="210" cy="200" r="4" fill="#10B981"/>
+  <circle cx="270" cy="200" r="4" fill="#10B981"/>
+  <circle cx="330" cy="200" r="4" fill="#10B981"/>
+  <circle cx="390" cy="200" r="4" fill="#10B981"/>
+  <circle cx="450" cy="200" r="4" fill="#10B981"/>
+
+  <!-- Rebase annotation -->
+  <line x1="270" y1="258" x2="270" y2="248" stroke="#10B981" stroke-width="1"/>
+  <text x="270" y="270" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#10B981">rebase</text>
+
+  <!-- k bracket -->
+  <path d="M210,280 L210,286 L270,286 L270,280" fill="none" stroke="#64748B" stroke-width="1"/>
+  <text x="240" y="296" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748B">k</text>
+
+  <!-- Surrogate label -->
+  <text x="540" y="245" font-family="system-ui" font-size="9" fill="#2563EB">surrogate</text>
+
+  <!-- === k slider + legend === -->
+  <!-- Legend -->
+  <line x1="70" y1="340" x2="95" y2="340" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="102" y="344" font-family="system-ui" font-size="9" fill="#475569">true (MODFLOW)</text>
+  <line x1="70" y1="356" x2="95" y2="356" stroke="#2563EB" stroke-width="2"/>
+  <text x="102" y="360" font-family="system-ui" font-size="9" fill="#475569">surrogate</text>
+  <circle cx="82" cy="372" r="4" fill="#10B981"/>
+  <text x="102" y="376" font-family="system-ui" font-size="9" fill="#475569">rebase</text>
+
+  <!-- k slider -->
+  <rect x="400" y="340" width="170" height="26" rx="13" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+  <line x1="418" y1="353" x2="552" y2="353" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="430" cy="353" r="5" fill="#2563EB"/>
+  <circle cx="540" cy="353" r="5" fill="#10B981"/>
+  <text x="485" y="349" text-anchor="middle" font-family="system-ui" font-size="9" fill="#475569">k interval</text>
+  <text x="430" y="378" text-anchor="middle" font-family="system-ui" font-size="8" fill="#2563EB">accurate</text>
+  <text x="540" y="378" text-anchor="middle" font-family="system-ui" font-size="8" fill="#10B981">fast</text>
+
+</svg>
