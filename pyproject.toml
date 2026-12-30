@@ -45,6 +45,7 @@ flopy-surrogate = "flopy_surrogate.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/philipphoehn/FloPySurrogate"
+Documentation = "https://flopy-surrogate.readthedocs.io"
 
 [tool.setuptools.packages.find]
 where = ["src"]
