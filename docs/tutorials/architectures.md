@@ -103,7 +103,7 @@ Recurrent model that consumes a sequence of head fields and predicts the next on
 ```python
 from flopy_surrogate import LSTMSurrogate
 
-model = LSTMSurrogate(in_dim=100, hidden_size=128, num_layers=2)
+model = LSTMSurrogate(input_size=100, hidden_size=128, num_layers=2)
 ```
 
 - **Best for:** long-horizon simulations where temporal memory matters
@@ -118,7 +118,7 @@ from flopy_surrogate import select_surrogate
 model = select_surrogate(nrow=32, ncol=32, n_params=1)
 
 # Constrain parameter budget (e.g. 500k)
-model = select_surrogate(nrow=64, ncol=64, n_params=1, budget=500_000)
+model = select_surrogate(nrow=64, ncol=64, n_params=1, budget_params=500_000)
 
 # Multi-layer
 model = select_surrogate(nrow=32, ncol=32, n_params=1, nlayer=4)

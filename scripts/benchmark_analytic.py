@@ -38,7 +38,8 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from flopy_surrogate.models.fno import FNOHeadPredictor
-from flopy_surrogate.models.lstm import LSTMSurrogate
+
+# LSTM excluded: sequence model not applicable to single-timestep spatial prediction
 from flopy_surrogate.models.spatial import (
     CNNHeadPredictor,
     ResidualMLP,
@@ -145,38 +146,7 @@ def build_model(
             in_dim=in_dim, out_dim=out_dim, nrow=H, ncol=W,
             modes=2, layers=2, width=16,
         )
-    if model_cls is LSTMSurrogate:
-        # LSTM needs a wrapper for single-step (B, in_dim) -> (B, out_dim)
-        return _LSTMAdapter(in_dim, out_dim, hidden_size=64)
     raise ValueError(f"Unknown model class: {model_cls}")
-
-
-class _LSTMAdapter(nn.Module):
-    """Adapt LSTMSurrogate to the (B, in_dim) -> (B, out_dim) interface.
-
-    The LSTM is called with seq_len=1 (single timestep) and horizon=1.
-    The input is projected from in_dim to the LSTM input_size first.
-    """
-
-    def __init__(
-        self, in_dim: int, out_dim: int, hidden_size: int = 64
-    ) -> None:
-        super().__init__()
-        self.in_dim = in_dim
-        self.out_dim = out_dim
-        self.input_proj = nn.Linear(in_dim, out_dim)  # map to spatial size
-        self.lstm = LSTMSurrogate(
-            input_size=out_dim, hidden_size=hidden_size,
-            num_layers=1, horizon=1, dropout=0.0,
-        )
-        self.output_proj = nn.Linear(out_dim, out_dim)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.input_proj(x)  # (B, out_dim)
-        x = x.unsqueeze(1)  # (B, 1, out_dim) – seq_len=1
-        pred = self.lstm(x)  # (B, 1, out_dim)
-        pred = pred[:, 0, :]  # (B, out_dim)
-        return self.output_proj(pred)
 
 
 def bench(
@@ -232,7 +202,7 @@ def bench(
         l2_vl = (pred_vl - yvl_t).norm().item() / max(yvl_t.norm().item(), 1e-8)
         rmse_vl = torch.sqrt(nn.functional.mse_loss(pred_vl, yvl_t)).item()
 
-    name = model_cls.__name__ if model_cls is not LSTMSurrogate else "LSTMSurrogate"
+    name = model_cls.__name__
     return Result(
         model=name,
         params=n_params,
@@ -257,7 +227,6 @@ def main() -> None:
         CNNHeadPredictor,
         UNetHeadPredictor,
         FNOHeadPredictor,
-        LSTMSurrogate,
     ]
 
     results: list[Result] = []
@@ -317,16 +286,16 @@ def main() -> None:
 
 - All architectures learn the dominant linear gradient easily.
 - Spatial models (CNN, U-Net, FNO) capture the radial well drawdown pattern
-  more efficiently than flat architectures (ResMLP, LSTM adapter).
+  more efficiently than flat architectures (ResMLP).
 - FNO is the only truly resolution-independent architecture.
-- The LSTM adapter adds overhead; native sequence models would benefit more
-  from temporal structure (not present in this steady-state problem).
+- LSTM excluded: sequence models are not applicable to single-timestep
+  spatial prediction.
 - These numbers are **citable**: reproducible with `--seed {args.seed}`.
 
 ## Reproducibility
 
 ```bash
-python scripts/benchmark_real.py --seed {args.seed} --epochs {args.epochs}
+python scripts/benchmark_analytic.py --seed {args.seed} --epochs {args.epochs}
 ```
 """
 

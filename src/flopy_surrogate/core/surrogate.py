@@ -205,7 +205,9 @@ class SurrogateSimulator:
                         period_idx = periods[step % len(periods)]
                         try:
                             gt_state = self.env.step(n=period_idx)
-                            state = gt_state
+                            # envs may return numpy or torch state; normalise to the
+                            # documented np.ndarray contract before storing it
+                            state = np.asarray(gt_state, dtype=np.float32).flatten()
                             trajectory[-1] = state.copy()
                             logger.debug(
                                 "rebase at step %d (period %d)", step + 1, period_idx
@@ -216,11 +218,11 @@ class SurrogateSimulator:
                                 "falling back to single-step rebase"
                             )
                             gt_state = self.env.step(n=1)
-                            state = gt_state
+                            state = np.asarray(gt_state, dtype=np.float32).flatten()
                             trajectory[-1] = state.copy()
                     else:
                         gt_state = self.env.step(n=1)
-                        state = gt_state
+                        state = np.asarray(gt_state, dtype=np.float32).flatten()
                         trajectory[-1] = state.copy()
                         logger.debug("rebase at step %d (1 MODFLOW step)", step + 1)
 

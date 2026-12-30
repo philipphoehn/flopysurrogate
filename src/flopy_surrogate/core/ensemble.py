@@ -43,6 +43,7 @@ class EnsembleSurrogate(nn.Module):
 
     Example
     -------
+    >>> import torch
     >>> from flopy_surrogate import EnsembleSurrogate, FNOHeadPredictor
     >>> ens = EnsembleSurrogate(
     ...     model_cls=FNOHeadPredictor,
@@ -50,7 +51,9 @@ class EnsembleSurrogate(nn.Module):
     ...     n_models=5, base_seed=42,
     ...     nrow=10, ncol=10,
     ... )
-    >>> mean, std = ens.predict_with_uncertainty(x)
+    >>> mean, std = ens.predict_with_uncertainty(torch.randn(2, 102))
+    >>> tuple(mean.shape)
+    (2, 100)
     """
 
     def __init__(
@@ -221,12 +224,19 @@ class DeepEnsemble(nn.Module):
 
     Example
     -------
+    >>> import torch
     >>> from flopy_surrogate.models import MLPHeadPredictor
     >>> def factory():
     ...     return MLPHeadPredictor(in_dim=10, out_dim=10, hidden_dims=[32])
-    >>> ens = DeepEnsemble(n_members=3, model_factory=factory)
-    >>> ens.train_deep(X, Y, epochs=5)
-    >>> mean, std = ens.predict(x)
+    >>> ens = DeepEnsemble(n_members=2, model_factory=factory)
+    >>> losses = ens.train_deep(
+    ...     torch.randn(8, 10), torch.randn(8, 10), epochs=1, batch_size=4
+    ... )
+    >>> len(losses)
+    2
+    >>> mean, std = ens.predict(torch.randn(4, 10))
+    >>> tuple(mean.shape)
+    (4, 10)
     """
 
     def __init__(

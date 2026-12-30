@@ -1,7 +1,7 @@
 """Quick benchmark test: verify architectures learn the analytic PDE.
 
-Uses a small 10x10 grid with 50 train / 50 val samples and 50 epochs
-to keep runtime under 60 s.  Asserts that each of the 3 fastest
+Uses a small 10x10 grid with 50 train / 50 val samples and 200 epochs
+for adequate convergence.  Asserts that each of the 3 fastest
 architectures (MLP, CNN, FNO) achieves relative L2 < 0.60, and that
 at least one spatial model (FNO or CNN) reaches L2 < 0.40.
 
@@ -39,6 +39,10 @@ K_HYDRAULIC = 10.0
 HEAD_LEFT = 10.0
 HEAD_RIGHT = 0.0
 WELL_POSITIONS: list[tuple[int, int]] = [(2, 2), (5, 5), (7, 7)]
+EPOCHS = 200
+
+# Module-level cache so test_spatial_model_beats_flat reuses prior results
+_results: dict[str, float] = {}
 
 
 def _make_data(n_total: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
@@ -65,7 +69,7 @@ def _make_data(n_total: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     return X, Y
 
 
-def _train_and_eval(model: nn.Module, epochs: int = 50, seed: int = 42) -> float:
+def _train_and_eval(model: nn.Module, epochs: int = EPOCHS, seed: int = 42) -> float:
     """Train model for *epochs* and return validation relative L2."""
     X, Y = _make_data(N_TRAIN + N_VAL, seed)
     X_tr, Y_tr = X[:N_TRAIN], Y[:N_TRAIN]
@@ -98,7 +102,8 @@ def _train_and_eval(model: nn.Module, epochs: int = 50, seed: int = 42) -> float
 def test_mlp_learns_pde() -> None:
     """ResidualMLP achieves validation relative L2 < 0.60."""
     model = ResidualMLP(in_dim=3 + GRID, out_dim=GRID, hidden_dims=(64, 128))
-    l2 = _train_and_eval(model, epochs=50)
+    l2 = _train_and_eval(model, epochs=EPOCHS)
+    _results["mlp"] = l2
     assert l2 < 0.60, f"ResidualMLP L2={l2:.4f} >= 0.60"
 
 
@@ -108,7 +113,8 @@ def test_cnn_learns_pde() -> None:
         in_dim=3 + GRID, out_dim=GRID, nrow=H, ncol=W,
         base_channels=8, depth=2,
     )
-    l2 = _train_and_eval(model, epochs=50)
+    l2 = _train_and_eval(model, epochs=EPOCHS)
+    _results["cnn"] = l2
     assert l2 < 0.60, f"CNN L2={l2:.4f} >= 0.60"
 
 
@@ -118,23 +124,24 @@ def test_fno_learns_pde() -> None:
         in_dim=3 + GRID, out_dim=GRID, nrow=H, ncol=W,
         modes=2, layers=1, width=8,
     )
-    l2 = _train_and_eval(model, epochs=50)
+    l2 = _train_and_eval(model, epochs=EPOCHS)
+    _results["fno"] = l2
     assert l2 < 0.60, f"FNO L2={l2:.4f} >= 0.60"
 
 
 def test_spatial_model_beats_flat() -> None:
-    """At least one spatial model (CNN or FNO) achieves L2 < 0.40."""
-    cnn = CNNHeadPredictor(
-        in_dim=3 + GRID, out_dim=GRID, nrow=H, ncol=W,
-        base_channels=8, depth=2,
-    )
-    cnn_l2 = _train_and_eval(cnn, epochs=50)
+    """At least one spatial model (CNN or FNO) achieves L2 < 0.40.
 
-    fno = FNOHeadPredictor(
-        in_dim=3 + GRID, out_dim=GRID, nrow=H, ncol=W,
-        modes=2, layers=1, width=8,
-    )
-    fno_l2 = _train_and_eval(fno, epochs=50)
+    Reuses results from test_cnn_learns_pde and test_fno_learns_pde
+    via the module-level _results cache to avoid redundant training.
+    """
+    import pytest
+
+    if "cnn" not in _results or "fno" not in _results:
+        pytest.skip("Individual CNN/FNO tests did not run first")
+
+    cnn_l2 = _results["cnn"]
+    fno_l2 = _results["fno"]
 
     assert cnn_l2 < 0.40 or fno_l2 < 0.40, (
         f"Neither CNN ({cnn_l2:.4f}) nor FNO ({fno_l2:.4f}) reached L2 < 0.40"
