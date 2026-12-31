@@ -1,12 +1,12 @@
 # Real MODFLOW-Equivalent Accuracy Benchmarks
 
-> Generated: `2026-12-09 01:44 UTC`
-> Grid: 20x20 | K=10.0 m/d | n=0.2
-> Boundaries: left=10.0 m, right=0.0 m
-> Wells: 3 fixed at [(5, 5), (10, 10), (15, 15)], rates swept [-2000, -500] m³/d
-> Training: 500 samples | Validation: 100 | Epochs: 100 | Seed: 42
-> Input: well rates (3) + initial head (400) = 403 dims
-> Output: steady-state head field (400)
+> Generated: `2026-12-31 08:28 UTC`
+> Grid: 20x20 | reference K=10.0 m/d | log-conductivity sigma=0.5
+> Boundaries: Dirichlet left=10.0 m, right=0.0 m; no-flow top and bottom
+> Wells: 3 fixed at [(5, 5), (10, 10), (15, 15)], rates sampled [-20, -5] m³/d
+> Training: 500 samples | Validation: 100 | Epochs: 200 | Seed: 42
+> Input: well rates (3) + conductivity field (400) = 403 dims
+> Output: steady-state head field (400) from the finite-volume solve
 > Hardware: CPU
 > Batch size: 64 | LR: 0.001
 
@@ -14,42 +14,49 @@
 
 | Model | Params | Train (s) | Infer (ms) | L2 train | L2 val | RMSE val |
 |-------|--------|-----------|------------|----------|--------|----------|
-| `ResidualMLP` | 355,638 | 10.8 | 0.8 | 0.0264 | 0.0264 | 3.2058 |
-| `CNNHeadPredictor` | 211,120 | 17.3 | 2.0 | 0.0808 | 0.0798 | 9.6850 |
-| `UNetHeadPredictor` | 189,793 | 29.5 | 22.5 | 0.6222 | 0.6245 | 75.8157 |
-| `FNOHeadPredictor` | 2,594,353 | 60.9 | 23.6 | 0.0086 | 0.0087 | 1.0504 |
-| `LSTMSurrogate` | 471,456 | 8.1 | 1.0 | 0.2204 | 0.2303 | 27.9564 |
+| `ResidualMLP` | 355,638 | 4.5 | 0.4 | 0.0109 | 0.0241 | 0.1233 |
+| `CNNHeadPredictor` | 211,120 | 9.9 | 2.4 | 0.0209 | 0.0221 | 0.1135 |
+| `UNetHeadPredictor` | 189,793 | 19.9 | 5.3 | 0.0112 | 0.0159 | 0.0813 |
+| `FNOHeadPredictor` | 2,594,353 | 34.0 | 7.2 | 0.0158 | 0.0228 | 0.1170 |
 
 ## Methodology
 
-- **PDE**: 2D steady-state Darcy flow, ∇·(K∇h) = -Q (source terms)
-- **Boundary conditions**: Dirichlet – left wall h=10.0 m, right wall h=0.0 m
+- **PDE**: 2D steady-state Darcy flow, ∇·(K∇h) = Q with point sources at the wells
+- **Discretisation**: five-point finite volume on a 20x20 cell grid,
+  harmonic-mean face conductances, 600 systems solved per run
+- **Boundary conditions**: Dirichlet left h=10.0 m, right h=0.0 m;
+  no-flow (natural) top and bottom
 - **Wells**: 3 fixed pumping wells at cells [(5, 5), (10, 10), (15, 15)]
-- **Analytic solution**: h = linear_gradient + Σ Q_k/(2πK) · ln(r_k)
+- **Target**: numerical solution of the discrete flow equations, **not** a
+  closed-form expression. The input carries the problem parameters
+  (rates, conductivity field) only.
 - **Samples**: 600 total (500 train / 100 val),
-  well rates sampled uniformly from [-2000, -500] m³/d
-- **Training**: Adam lr=0.001, batch=64, MSELoss, 100 epochs
+  rates uniform in [-20, -5] m³/d,
+  log-conductivity uniform in ±0.5 around 10.0 m/d
+- **Training**: Adam lr=0.001, batch=64, MSELoss, 200 epochs
 - **Inference**: 50 forward passes on validation set, mean time
 - **L2**: relative L2 = ‖pred - target‖₂ / ‖target‖₂
 - **RMSE**: root mean squared error on validation set (m)
 
-> **NOTE**: FNO/CNN/UNet receive the full flat vector (well_rates + head_field)
-> via a dense lifting layer. A production spatial surrogate would separate scalar
-> features from the spatial field. This benchmark measures the current
-> architecture's capability, not an idealized design.
-
 ## Key observations
 
-- All architectures learn the dominant linear gradient easily.
-- Spatial models (CNN, U-Net, FNO) capture the radial well drawdown pattern
-  more efficiently than flat architectures (ResMLP, LSTM adapter).
-- FNO is the only truly resolution-independent architecture.
-- The LSTM adapter adds overhead; native sequence models would benefit more
-  from temporal structure (not present in this steady-state problem).
-- These numbers are **citable**: reproducible with `--seed 42`.
+- On this task the spatial models average a lower validation L2 than the
+  flat architectures (0.0203 vs 0.0241), which fits a task dominated by local
+  well-driven structure.
+- Best of this run: `UNetHeadPredictor` (validation L2 0.0159,
+  RMSE 0.0813 m). Weakest: `ResidualMLP`
+  (validation L2 0.0241, RMSE 0.1233 m).
+- Generalisation: the largest train/validation gap across the architectures is
+  0.0131 in relative L2.
+- LSTM excluded: sequence models are not applicable to single-timestep
+  spatial prediction.
+- These results describe **this** grid, sample count and epoch count only.
+  They are not evidence of general architectural superiority, and the target
+  is a numerical solution rather than a closed form, so absolute L2 values
+  here are not comparable to benchmarks built on analytic targets.
 
 ## Reproducibility
 
 ```bash
-python scripts/benchmark_analytic.py --seed 42 --epochs 100
+python scripts/benchmark_analytic.py --seed 42 --epochs 200
 ```
