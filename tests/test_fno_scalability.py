@@ -15,9 +15,12 @@ from flopy_surrogate.models.fno import FNOHeadPredictor
 class _AnalyticPDEEnv:
     """Generate training data from an analytic steady-state solution.
 
-    Linear gradient (10 m left to 0 m right) + radial drawdown from
-    2 pumping wells.  Input features: normalised well rates + initial
-    head field * 0.01.  Target: the resulting head field.
+    Per-sample ambient gradient + radial drawdown from 2 pumping wells
+    at fixed positions.  Input features: normalised well rates plus the
+    *ambient* field (pre-pumping) carrying stress markers at the well
+    cells, because the callers below feed spatial-only input and would
+    otherwise have no way to locate the stress.  Target: the resulting
+    head field.
     """
 
     def __init__(self, nrow: int = 10, ncol: int = 10, n_wells: int = 2) -> None:
@@ -30,20 +33,26 @@ class _AnalyticPDEEnv:
         rng = np.random.default_rng(seed)
         y, x = np.mgrid[0 : self.nrow, 0 : self.ncol].astype(np.float32)
         xn = x / max(1, self.ncol - 1)
-        base = 10.0 * (1.0 - xn)
+        wy = np.rint(np.linspace(0.25, 0.75, self.n_wells) * (self.nrow - 1)).astype(int)
+        wx = np.rint(np.linspace(0.25, 0.75, self.n_wells) * (self.ncol - 1)).astype(int)
+        dists = [
+            np.sqrt((y - wy[k]) ** 2 + (x - wx[k]) ** 2) + 1e-6
+            for k in range(self.n_wells)
+        ]
         X = np.zeros((n_samples, self.n_wells + self.grid_size), dtype=np.float32)
         Y = np.zeros((n_samples, self.grid_size), dtype=np.float32)
         for i in range(n_samples):
-            rates = rng.uniform(-2000, -100, size=self.n_wells).astype(np.float32)
-            field = base.copy()
+            rates = rng.uniform(-100.0, -10.0, size=self.n_wells).astype(np.float32)
+            ambient = (rng.uniform(8.0, 12.0) * (1.0 - xn)).astype(np.float32)
+            field = ambient.copy()
             for k in range(self.n_wells):
-                wy = rng.integers(2, max(3, self.nrow - 1))
-                wx = rng.integers(2, max(3, self.ncol - 1))
-                dist = np.sqrt((y - wy) ** 2 + (x - wx) ** 2) + 1e-6
-                field += (rates[k] / 100.0) * np.log(dist)
+                field += (rates[k] / 100.0) * np.log(dists[k])
             Y[i] = field.flatten()
-            X[i, : self.n_wells] = rates / 2000.0
-            X[i, self.n_wells :] = field.flatten() * 0.01
+            X[i, : self.n_wells] = rates / 100.0
+            marker = ambient.copy()
+            for k in range(self.n_wells):
+                marker[wy[k], wx[k]] += 5.0  # input side only
+            X[i, self.n_wells :] = marker.flatten() * 0.1
         return X, Y
 
 

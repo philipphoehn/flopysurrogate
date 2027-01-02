@@ -15,11 +15,14 @@ class _AnalyticPDEEnv:
     """Generate training data from an analytic steady-state solution.
 
     The target is a 2D head field with:
-    - Linear gradient: 10 m (left) to 0 m (right)
-    - Radial drawdown from N pumping wells (log-singularity)
+    - A per-sample ambient gradient (regional flow)
+    - Radial drawdown from N pumping wells at fixed positions
 
-    Input features: normalised well rates + initial head field (as proxy).
-    This mirrors the physics MODFLOW would solve, without requiring the binary.
+    Input features: normalised well rates + the *ambient* head field, i.e.
+    the field before pumping.  The ambient field is observable; the drawdown
+    it produces is not, so the task is genuinely predictive instead of a copy
+    of the target.  Pumping rates use physical magnitudes (10-100 m3/d) so the
+    resulting heads stay in a physical range.
     """
 
     def __init__(self, nrow: int = 10, ncol: int = 10, n_wells: int = 2) -> None:
@@ -30,24 +33,29 @@ class _AnalyticPDEEnv:
         self, n_samples: int = 200, seed: int = 42
     ) -> tuple[np.ndarray, np.ndarray]:
         rng = np.random.default_rng(seed)
-        y, x = np.mgrid[0:self.nrow, 0:self.ncol].astype(np.float32)
+        y, x = np.mgrid[0 : self.nrow, 0 : self.ncol].astype(np.float32)
         xn = x / max(1, self.ncol - 1)
-        base = 10.0 * (1.0 - xn)  # linear gradient
+
+        # Fixed, observable well locations (no per-sample resampling).
+        wy = np.linspace(0.25, 0.75, self.n_wells) * (self.nrow - 1)
+        wx = np.linspace(0.25, 0.75, self.n_wells) * (self.ncol - 1)
+        dists = [
+            np.sqrt((y - wy[k]) ** 2 + (x - wx[k]) ** 2) + 1e-6
+            for k in range(self.n_wells)
+        ]
 
         X = np.zeros((n_samples, self.n_wells + self.grid_size), dtype=np.float32)
         Y = np.zeros((n_samples, self.grid_size), dtype=np.float32)
 
         for i in range(n_samples):
-            rates = rng.uniform(-2000, -100, size=self.n_wells).astype(np.float32)
-            field = base.copy()
+            rates = rng.uniform(-100.0, -10.0, size=self.n_wells).astype(np.float32)
+            ambient = (rng.uniform(8.0, 12.0) * (1.0 - xn)).astype(np.float32)
+            field = ambient.copy()
             for k in range(self.n_wells):
-                wy = rng.integers(2, max(3, self.nrow - 1))
-                wx = rng.integers(2, max(3, self.ncol - 1))
-                dist = np.sqrt((y - wy) ** 2 + (x - wx) ** 2) + 1e-6
-                field += (rates[k] / 100.0) * np.log(dist)
+                field += (rates[k] / 100.0) * np.log(dists[k])
             Y[i] = field.flatten()
-            X[i, : self.n_wells] = rates / 2000.0
-            X[i, self.n_wells :] = field.flatten() * 0.01
+            X[i, : self.n_wells] = rates / 100.0
+            X[i, self.n_wells :] = ambient.flatten() * 0.1
         return X, Y
 
 
