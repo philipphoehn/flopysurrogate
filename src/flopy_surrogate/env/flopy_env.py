@@ -49,9 +49,13 @@ __all__ = ["FloPyGroundwaterEnv", "find_mf2005_binary"]
 ENV_VAR = "FLOPY_SURROGATE_MF2005"
 
 #: Locations probed last, only for convenience on development machines.
+#: World-writable directories (e.g. ``/tmp``) are deliberately excluded:
+#: probing them for an executable lets any local user plant a binary that
+#: would then be executed with this process' privileges.
+#: Bandit B108 - see project_management/SECURITY_AUDIT.md section 3.2.
 _KNOWN_LOCATIONS = (
     "/usr/local/bin/mf2005",
-    "/tmp/flopyarcade_repo/flopyarcade/simulators/linux/mf2005",
+    "/opt/flopyarcade/simulators/linux/mf2005",
 )
 
 _WELL_KEY_RE = re.compile(r"^well_(\d+)\s*,\s*(\d+)$", re.IGNORECASE)

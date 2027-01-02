@@ -105,6 +105,41 @@ jobs:
       - name: Build docs
         run: mkdocs build --strict
 
+  security:
+    name: Security scan (bandit + pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install scanners
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.'
+          python -m pip install bandit pip-audit
+      # Static analysis. Fails on MEDIUM-or-higher confidence findings;
+      # B404/B603 (subprocess) are reviewed and accepted - see
+      # project_management/SECURITY_AUDIT.md section 3.3 and 3.4.
+      - name: Bandit (SAST)
+        run: bandit -r src -q -ll -i
+      # Dependency audit. Runs and always reports; a known-advisory
+      # failure is surfaced as a warning, not silently swallowed.
+      # project_management/EXTERNAL_LIMITATIONS.md EXT-02 records the
+      # current unfixable advisory.
+      - name: pip-audit (dependencies)
+        continue-on-error: true
+        run: |
+          python -m pip_audit --progress-spinner off -f json -o pip-audit.json || true
+          python -m pip_audit --progress-spinner off || true
+      - name: Upload pip-audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-json
+          path: pip-audit.json
+          if-no-files-found: warn
+
   # Optional: requires a self-hosted runner with a CUDA-capable GPU.
   # Trigger manually via "Run workflow" in the Actions tab.
   gpu-smoke:

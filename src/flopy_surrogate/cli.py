@@ -36,21 +36,34 @@ def _safe_torch_load(path: str | Path, **kwargs: Any) -> Any:
     """Load a torch file with safe defaults.
 
     Prefers ``weights_only=True`` (PyTorch >= 2.6) to prevent arbitrary code
-    execution from untrusted checkpoints. Falls back to ``weights_only=False``
-    with a warning for older PyTorch or files that contain non-tensor objects.
+    execution from untrusted checkpoints.
+
+    The unsafe fallback is reached **only** when the installed PyTorch does not
+    understand the ``weights_only`` keyword: PyTorch < 2.6 raises ``TypeError``,
+    a stripped build raises ``AttributeError``. Every other failure propagates.
+    Retrying a corrupt file, an unpickling error or an out-of-memory condition
+    with ``weights_only=False`` would defeat the safety guarantee *and* mask the
+    real error behind a misleading second attempt.
+
+    Measured: this project's own checkpoints (including the legacy schema without
+    ``arch_config``) load with ``weights_only=True`` on torch 2.16, so the
+    fallback is not on the project's own path.
+
+    Bandit B614 - see ``project_management/SECURITY_AUDIT.md`` section 3.1.
     """
     path = str(path)
     try:
         return torch.load(path, map_location="cpu", weights_only=True, **kwargs)
-    except (TypeError, Exception) as exc:
-        # weights_only not supported or file contains non-tensor data
+    except (TypeError, AttributeError) as exc:
+        # Only "this PyTorch has no weights_only support" reaches here.
         logger.warning(
-            "Could not load %s with weights_only=True (%s); "
-            "falling back to unsafe mode. Only load files you trust.",
-            path,
+            "Installed PyTorch does not support weights_only=True "
+            "(%s: %s); falling back to unsafe mode. Only load files you trust.",
+            type(exc).__name__,
             exc,
         )
-        return torch.load(path, map_location="cpu", weights_only=False, **kwargs)
+        # Unreachable on torch>=2.6; the narrow handler above is the only way in.
+        return torch.load(path, map_location="cpu", weights_only=False, **kwargs)  # nosec B614
 
 
 _ARCH_REGISTRY: dict[str, str] = {
